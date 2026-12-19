@@ -8,7 +8,7 @@ from pymongo.errors import PyMongoError
 
 from .config import settings
 from .database import connect, disconnect, ping
-from .routers import auth, career, data, jobs, profiles, admin, recruiters, resumes
+from .routers import auth, career, data, intelligence, jobs, profiles, admin, recruiters, resumes
 from .rate_limit import auth_rate_limit
 
 
@@ -46,6 +46,7 @@ app.include_router(admin.router)
 app.include_router(recruiters.router)
 app.include_router(resumes.router)
 app.include_router(career.router)
+app.include_router(intelligence.router)
 
 
 @app.get("/api/health")

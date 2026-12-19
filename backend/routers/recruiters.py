@@ -80,14 +80,29 @@ async def review_application(
     notes: str = "",
     user=Depends(require_role("recruiter")),
 ):
-    allowed = {"planning", "applied", "interview", "rejected", "offer"}
+    allowed = {
+        "planning", "applied", "under_review", "shortlisted", "interview",
+        "rejected", "accepted", "withdrawn", "offer",
+    }
     if status_value not in allowed:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Invalid status")
+    application = await db().applications.find_one(
+        {"_id": application_id, "recruiterId": user["_id"]}
+    )
+    if not application:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Application not found")
+    history = application.get("statusHistory", [])
+    history.append({
+        "status": status_value,
+        "changedAt": datetime.now(timezone.utc),
+        "source": "recruiter",
+    })
     result = await db().applications.update_one(
         {"_id": application_id, "recruiterId": user["_id"]},
         {"$set": {
             "status": status_value,
             "recruiterNotes": notes,
+            "statusHistory": history,
             "updatedAt": datetime.now(timezone.utc),
         }},
     )

@@ -1,6 +1,23 @@
 # The RoleSync
 The RoleSync is a React/Vite career intelligence application with a FastAPI/MongoDB account platform. It includes the existing local résumé/job-description analyzer, secure Jooble discovery, account-owned career profiles, resume version history, analysis history, saved jobs, and application tracking.
 
+## RoleSync V4 — Career Intelligence
+
+V4 adds deterministic career-intelligence tools around the existing BiLSTM
+compatibility model:
+
+- Career gap analysis with required/preferred requirements and recommendations.
+- Personalized career roadmaps with persisted milestone progress.
+- Resume version comparison against the same job description.
+- Jooble-independent pasted job-description intelligence.
+- Application analytics with external/platform separation.
+- Deterministic interview preparation and answer feedback.
+
+The existing BiLSTM model, weights, vocabulary, and inference algorithm are
+unchanged. V4's gap, roadmap, resume-comparison, extraction, and interview
+features use explicit deterministic logic and clearly label their methodology.
+No external LLM provider is required.
+
 Use Node.js 22.12+ with npm.
 
 ## Local setup
@@ -75,6 +92,22 @@ checked against the authenticated account and profile owner.
 The browser's legacy `cmHistory` and `cmSavedJobs` keys can be imported into a
 selected career profile from the Account page. The import is explicit and
 requires confirmation.
+
+## V4 API
+
+Career-intelligence endpoints are mounted under
+`/api/career-profiles/{profile_id}`:
+
+- `POST /gap-analysis`
+- `POST /roadmaps`
+- `GET /roadmaps`
+- `PATCH /roadmaps/{roadmap_id}/milestones/{milestone_id}`
+- `POST /resume-comparison`
+- `POST /job-intelligence`
+- `GET /application-analytics`
+- `POST /interviews`
+- `GET /interviews/{session_id}`
+- `POST /interviews/{session_id}/answers`
 
 The current API documentation supplied with the project only documents `keywords` and `location`. The RoleSync does not invent unsupported Jooble parameters.
 

@@ -75,6 +75,7 @@ function App() {
   const [account, setAccount] = useState(null);
   const [accountLoading, setAccountLoading] = useState(true);
   const [activeProfileId, setActiveProfileId] = useState("");
+  const [accountMode, setAccountMode] = useState("login");
   const toastTimer = useRef();
   const detected = useMemo(() => skills(cv), [cv]);
   function notify(message) {
@@ -405,7 +406,15 @@ function App() {
         className={"page-enter " + (tab === "Home" ? "landing" : "")}
       >
         {tab === "Home" ? (
-          <Home start={() => change("Analyzer")} demo={preview} />
+          <Home
+            start={() => change("Analyzer")}
+            demo={preview}
+            account={(mode) => {
+              setAccountMode(mode);
+              go("Account");
+              window.scrollTo(0, 0);
+            }}
+          />
         ) : tab === "Analyzer" ? (
           <>
             <section className="hero">
@@ -612,6 +621,7 @@ function App() {
                 job_id: job.id,
                 external_url: job.originalUrl,
                 job_snapshot: job,
+                compatibility_score: job.compatibility,
               }).catch((caught) => {
                 setStorageError(caught.message || "Could not record the external application.");
               });
@@ -648,6 +658,7 @@ function App() {
               window.scrollTo(0, 0);
             }}
             onProfileChange={setActiveProfileId}
+            initialMode={accountMode}
           />
         ) : (
           <>

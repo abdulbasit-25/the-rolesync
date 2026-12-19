@@ -50,13 +50,25 @@ async def import_saved_jobs(items: list[dict], user=Depends(require_role("job_se
 
 @router.post("/api/applications")
 async def apply(job_id: str, recruiter_id: str = "", cover_letter: str = "",
-                profile_id: str = "", user=Depends(require_role("job_seeker"))):
+                profile_id: str = "", resume_version_id: str = "",
+                compatibility_score: float | None = None,
+                user=Depends(require_role("job_seeker"))):
     if profile_id:
         profile = await db().career_profiles.find_one(
             {"_id": profile_id, "userId": user["_id"]}
         )
         if not profile:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "Career profile not found")
+        if resume_version_id:
+            resume = await db().resume_versions.find_one(
+                {
+                    "_id": resume_version_id,
+                    "profileId": profile_id,
+                    "userId": user["_id"],
+                }
+            )
+            if not resume:
+                raise HTTPException(status.HTTP_404_NOT_FOUND, "Resume version not found")
     job = await db().jobs.find_one({
         "_id": job_id,
         "source": "recruiter",
@@ -73,6 +85,13 @@ async def apply(job_id: str, recruiter_id: str = "", cover_letter: str = "",
         "profileId": profile_id or None,
         "recruiterId": recruiter_id, "status": "applied",
         "applicationSource": "platform",
+        "resumeVersionId": resume_version_id or None,
+        "compatibilityScore": compatibility_score,
+        "statusHistory": [{
+            "status": "applied",
+            "changedAt": now,
+            "source": "user",
+        }],
         "coverLetter": cover_letter, "notes": "", "appliedAt": now,
         "updatedAt": now,
     }
@@ -102,9 +121,21 @@ async def applications(user=Depends(require_role("job_seeker"))):
 @router.put("/api/applications/{application_id}")
 async def update_application(application_id: str, payload: ApplicationUpdate,
                              user=Depends(require_role("job_seeker"))):
+    application = await db().applications.find_one(
+        {"_id": application_id, "userId": user["_id"]}
+    )
+    if not application:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Application not found")
+    history = application.get("statusHistory", [])
+    history.append({
+        "status": payload.status,
+        "changedAt": datetime.now(timezone.utc),
+        "source": "user",
+    })
     result = await db().applications.update_one(
         {"_id": application_id, "userId": user["_id"]},
         {"$set": {"status": payload.status, "notes": payload.notes,
+                  "statusHistory": history,
                   "updatedAt": datetime.now(timezone.utc)}},
     )
     if not result.matched_count:

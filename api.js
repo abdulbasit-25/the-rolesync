@@ -116,6 +116,47 @@ export const api = {
       method: "POST",
       body: JSON.stringify(data),
     }),
+  careerGapAnalysis: (profileId, data) =>
+    apiRequest(`/api/career-profiles/${encodeURIComponent(profileId)}/gap-analysis`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  roadmaps: (profileId) =>
+    apiRequest(`/api/career-profiles/${encodeURIComponent(profileId)}/roadmaps`),
+  createRoadmap: (profileId, data) =>
+    apiRequest(`/api/career-profiles/${encodeURIComponent(profileId)}/roadmaps`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  updateMilestone: (profileId, roadmapId, milestoneId, data) =>
+    apiRequest(`/api/career-profiles/${encodeURIComponent(profileId)}/roadmaps/${encodeURIComponent(roadmapId)}/milestones/${encodeURIComponent(milestoneId)}`, {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    }),
+  compareResumeVersions: (profileId, data) =>
+    apiRequest(`/api/career-profiles/${encodeURIComponent(profileId)}/resume-comparison`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  jobIntelligence: (profileId, data) =>
+    apiRequest(`/api/career-profiles/${encodeURIComponent(profileId)}/job-intelligence`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  applicationAnalytics: (profileId) =>
+    apiRequest(`/api/career-profiles/${encodeURIComponent(profileId)}/application-analytics`),
+  createInterview: (profileId, data) =>
+    apiRequest(`/api/career-profiles/${encodeURIComponent(profileId)}/interviews`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  interview: (profileId, sessionId) =>
+    apiRequest(`/api/career-profiles/${encodeURIComponent(profileId)}/interviews/${encodeURIComponent(sessionId)}`),
+  submitInterviewAnswer: (profileId, sessionId, data) =>
+    apiRequest(`/api/career-profiles/${encodeURIComponent(profileId)}/interviews/${encodeURIComponent(sessionId)}/answers`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
   createJob: (data) =>
     apiRequest("/api/jobs", {
       method: "POST",

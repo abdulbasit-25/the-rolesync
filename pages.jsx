@@ -462,7 +462,7 @@ function Faq({ items }) {
 /*  Home                                                               */
 /* ------------------------------------------------------------------ */
 
-export function Home({ start, demo }) {
+export function Home({ start, demo, account }) {
   const spotlight = (event) => {
     const rect = event.currentTarget.getBoundingClientRect();
     event.currentTarget.style.setProperty(
@@ -523,6 +523,12 @@ export function Home({ start, demo }) {
               <button className="ghost" onClick={goToProject}>
                 Project details
                 <ArrowRight />
+              </button>
+              <button className="secondary" onClick={() => account?.("login")}>
+                Login
+              </button>
+              <button className="secondary" onClick={() => account?.("register")}>
+                Create account
               </button>
             </div>
             <span className="privacy-note">

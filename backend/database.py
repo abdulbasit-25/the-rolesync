@@ -48,7 +48,10 @@ async def ensure_profile_scoped_index(collection, old_name, new_name):
     await collection.create_index(
         [("userId", 1), ("profileId", 1), ("jobId", 1)],
         unique=True,
-        partialFilterExpression={"profileId": {"$type": "string"}},
+        partialFilterExpression={
+            "profileId": {"$type": "string"},
+            "jobId": {"$type": "string"},
+        },
         name=new_name,
     )
 
@@ -79,6 +82,21 @@ async def connect():
         [("profileId", 1), ("createdAt", -1)]
     )
     await db.analysis_results.create_index(
+        [("profileId", 1), ("createdAt", -1)]
+    )
+    await db.career_gap_analyses.create_index(
+        [("profileId", 1), ("createdAt", -1)]
+    )
+    await db.career_roadmaps.create_index(
+        [("profileId", 1), ("createdAt", -1)]
+    )
+    await db.resume_comparisons.create_index(
+        [("profileId", 1), ("createdAt", -1)]
+    )
+    await db.job_description_analyses.create_index(
+        [("profileId", 1), ("createdAt", -1)]
+    )
+    await db.interview_sessions.create_index(
         [("profileId", 1), ("createdAt", -1)]
     )
     await db.applications.create_index([("recruiterId", 1), ("status", 1)])

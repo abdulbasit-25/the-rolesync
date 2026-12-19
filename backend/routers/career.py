@@ -355,6 +355,16 @@ async def record_external_application(
     user=Depends(require_role("job_seeker")),
 ):
     await owned_profile(profile_id, user)
+    if payload.resume_version_id:
+        resume = await db().resume_versions.find_one(
+            {
+                "_id": payload.resume_version_id,
+                "profileId": profile_id,
+                "userId": user["_id"],
+            }
+        )
+        if not resume:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "Resume version not found")
     now = datetime.now(timezone.utc)
     record = {
         "_id": uuid4().hex,
@@ -364,7 +374,14 @@ async def record_external_application(
         "externalUrl": str(payload.external_url),
         "jobSnapshot": payload.job_snapshot,
         "applicationSource": "external",
+        "resumeVersionId": payload.resume_version_id,
+        "compatibilityScore": payload.compatibility_score,
         "status": "applied",
+        "statusHistory": [{
+            "status": "applied",
+            "changedAt": now,
+            "source": "user",
+        }],
         "appliedAt": payload.applied_at or now,
         "updatedAt": now,
     }

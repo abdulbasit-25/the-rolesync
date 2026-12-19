@@ -82,7 +82,10 @@ class JobStatusUpdate(BaseModel):
 
 
 class ApplicationUpdate(BaseModel):
-    status: Literal["saved", "planning", "applied", "interview", "rejected", "offer"]
+    status: Literal[
+        "saved", "planning", "applied", "under_review", "shortlisted",
+        "interview", "rejected", "accepted", "withdrawn", "offer",
+    ]
     notes: str | None = Field(default=None, max_length=5000)
 
 
@@ -145,4 +148,60 @@ class ExternalApplicationCreate(BaseModel):
     external_url: HttpUrl
     job_snapshot: dict = {}
     applied_at: datetime | None = None
+    resume_version_id: str | None = None
+    compatibility_score: float | None = Field(default=None, ge=0, le=100)
+
+
+class GapAnalysisCreate(BaseModel):
+    job_description: str = Field(min_length=10, max_length=20000)
+    job_title: str | None = Field(default=None, max_length=160)
+    company_name: str | None = Field(default=None, max_length=160)
+    resume_version_id: str | None = None
+    compatibility_score: float | None = Field(default=None, ge=0, le=100)
+
+
+class RoadmapCreate(BaseModel):
+    target_role: str = Field(min_length=2, max_length=160)
+    job_description: str | None = Field(default=None, max_length=20000)
+    gap_analysis_id: str | None = None
+
+
+class MilestoneUpdate(BaseModel):
+    completed: bool | None = None
+    title: str | None = Field(default=None, max_length=160)
+    description: str | None = Field(default=None, max_length=2000)
+    required_skill: str | None = Field(default=None, max_length=120)
+    reason: str | None = Field(default=None, max_length=2000)
+    practical_exercise: str | None = Field(default=None, max_length=2000)
+    suggested_project: str | None = Field(default=None, max_length=2000)
+    priority: Literal["low", "medium", "high"] | None = None
+    estimated_effort: str | None = Field(default=None, max_length=120)
+    notes: str | None = Field(default=None, max_length=2000)
+
+
+class ResumeComparisonCreate(BaseModel):
+    version_a_id: str
+    version_b_id: str
+    job_description: str = Field(min_length=10, max_length=20000)
+    job_title: str | None = Field(default=None, max_length=160)
+
+
+class JobIntelligenceCreate(BaseModel):
+    job_description: str = Field(min_length=10, max_length=20000)
+    job_title: str | None = Field(default=None, max_length=160)
+    company_name: str | None = Field(default=None, max_length=160)
+    location: str | None = Field(default=None, max_length=160)
+    original_url: HttpUrl | None = None
+    save: bool = False
+
+
+class InterviewCreate(BaseModel):
+    job_description: str = Field(min_length=10, max_length=20000)
+    job_title: str | None = Field(default=None, max_length=160)
+    resume_version_id: str | None = None
+
+
+class InterviewAnswerCreate(BaseModel):
+    question_id: str
+    answer: str = Field(min_length=1, max_length=5000)
 

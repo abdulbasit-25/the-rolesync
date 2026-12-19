@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { api } from "./api";
 import { buildJobPayload, resetJobForm } from "./platform-form";
 import { extractResumeFile } from "./resume";
+import { CareerIntelligence } from "./intelligence";
 import "./platform.css";
 
 function AuthForm({ mode, onSuccess }) {
@@ -171,19 +172,19 @@ function RecruiterTools() {
     } catch (caught) {
       setError(caught.message || "Could not delete this job.");
     }
+  }
 
-    async function reviewApplicant(applicationId, statusValue) {
-      try {
-        await api.reviewApplication(applicationId, statusValue);
-        setApplicants((current) =>
-          current.map((item) =>
-            item.id === applicationId ? { ...item, status: statusValue } : item,
-          ),
-        );
-        setMessage("Application status updated.");
-      } catch (caught) {
-        setError(caught.message || "Could not update application status.");
-      }
+  async function reviewApplicant(applicationId, statusValue) {
+    try {
+      await api.reviewApplication(applicationId, statusValue);
+      setApplicants((current) =>
+        current.map((item) =>
+          item.id === applicationId ? { ...item, status: statusValue } : item,
+        ),
+      );
+      setMessage("Application status updated.");
+    } catch (caught) {
+      setError(caught.message || "Could not update application status.");
     }
   }
 
@@ -236,7 +237,7 @@ function RecruiterTools() {
               value={item.status}
               onChange={(event) => reviewApplicant(item.id, event.target.value)}
             >
-              {["planning", "applied", "interview", "rejected", "offer"].map((status) => (
+              {["planning", "applied", "under_review", "shortlisted", "interview", "rejected", "accepted", "withdrawn", "offer"].map((status) => (
                 <option key={status} value={status}>{status}</option>
               ))}
             </select>
@@ -283,20 +284,6 @@ function parseProfileForm(form) {
       throw Error(`${label} must contain valid JSON.`);
     }
 
-    function detectResumeName(text) {
-      const labeled = text.match(/(?:full\s+)?name\s*[:\-]\s*([A-Za-z][A-Za-z .'-]{1,80})/i);
-      if (labeled) return labeled[1].trim();
-      const firstLine = text.split(/\r?\n/).map((line) => line.trim()).find(Boolean);
-      if (!firstLine || firstLine.length > 80) return "";
-      const words = firstLine.replace(/[^A-Za-z .'-]/g, " ").trim().split(/\s+/);
-      return words.length >= 2 && words.length <= 5 ? words.join(" ") : "";
-    }
-
-    function namesMatch(a, b) {
-      const normalize = (value) =>
-        value.toLowerCase().replace(/[^a-z]/g, "");
-      return normalize(a) === normalize(b);
-    }
   }
   return {
     name: form.name.trim(),
@@ -309,6 +296,26 @@ function parseProfileForm(form) {
     certifications: parseJson(form.certifications, "Certifications"),
     career_preferences: parseJson(form.career_preferences, "Career preferences"),
   };
+}
+
+function detectResumeName(text) {
+  const labeled = text.match(
+    /(?:full\s+)?name\s*[:\-]\s*([A-Za-z][A-Za-z .'-]{1,80})/i,
+  );
+  if (labeled) return labeled[1].trim();
+  const firstLine = text
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .find(Boolean);
+  if (!firstLine || firstLine.length > 80) return "";
+  const words = firstLine.replace(/[^A-Za-z .'-]/g, " ").trim().split(/\s+/);
+  return words.length >= 2 && words.length <= 5 ? words.join(" ") : "";
+}
+
+function namesMatch(a, b) {
+  const normalize = (value) =>
+    value.toLowerCase().replace(/[^a-z]/g, "");
+  return normalize(a) === normalize(b);
 }
 
 function CareerProfileWorkspace({ onProfileChange }) {
@@ -369,10 +376,6 @@ function CareerProfileWorkspace({ onProfileChange }) {
     setError("");
     setMessage("");
     try {
-      if (localStorage.getItem("cmLegacyImportedProfileId") === selectedId) {
-        setMessage("Legacy browser data was already imported for this profile.");
-        return;
-      }
       const payload = parseProfileForm(form);
       if (selectedId) {
         await api.updateCareerProfile(selectedId, payload);
@@ -483,58 +486,63 @@ function CareerProfileWorkspace({ onProfileChange }) {
       event.target.value = "";
     }
 
-    async function importLegacyData() {
-      if (!selectedId || !window.confirm(
-        "Import this browser's legacy reports and saved jobs into the selected career profile?",
-      )) return;
-      setBusy(true);
-      setError("");
-      setMessage("");
+  }
+
+  async function importLegacyData() {
+    if (!selectedId || !window.confirm(
+      "Import this browser's legacy reports and saved jobs into the selected career profile?",
+    )) return;
+    if (localStorage.getItem("cmLegacyImportedProfileId") === selectedId) {
+      setMessage("Legacy browser data was already imported for this profile.");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      let reports = [];
+      let saved = [];
       try {
-        let reports = [];
-        let saved = [];
-        try {
-          reports = JSON.parse(localStorage.getItem("cmHistory") || "[]");
-          saved = JSON.parse(localStorage.getItem("cmSavedJobs") || "[]");
-        } catch {
-          throw Error("Legacy browser data is invalid.");
-        }
-        if (!Array.isArray(reports) || !Array.isArray(saved))
-          throw Error("Legacy browser data is invalid.");
-        await Promise.all([
-          ...reports.map((item) =>
-            api.createAnalysis(selectedId, {
-              job_title: item.title || "Imported report",
-              job_description: item.title || "Imported report",
-              compatibility_score: Number(item.confidence) || 0,
-              detected_skills: [...(item.matched || []), ...(item.missing || [])],
-              matched_skills: item.matched || [],
-              missing_skills: item.missing || [],
-              result: item,
-              model_metadata: { legacy: true },
-              created_at: Number.isFinite(item.id)
-                ? new Date(item.id).toISOString()
-                : undefined,
-            }),
-          ),
-          ...saved.map((record) =>
-            api.saveJobForProfile(selectedId, {
-              job_id: record.job?.id,
-              source: "jooble",
-              job_snapshot: record.job || {},
-            }),
-          ),
-        ]);
-        localStorage.setItem("cmLegacyImportedProfileId", selectedId);
-        localStorage.removeItem("cmHistory");
-        localStorage.removeItem("cmSavedJobs");
-        setMessage(`Imported ${reports.length} report(s) and ${saved.length} saved job(s).`);
-        await loadProfileData(selectedId);
-      } catch (caught) {
-        setError(caught.message || "Could not import legacy browser data.");
-      } finally {
-        setBusy(false);
+        reports = JSON.parse(localStorage.getItem("cmHistory") || "[]");
+        saved = JSON.parse(localStorage.getItem("cmSavedJobs") || "[]");
+      } catch {
+        throw Error("Legacy browser data is invalid.");
       }
+      if (!Array.isArray(reports) || !Array.isArray(saved))
+        throw Error("Legacy browser data is invalid.");
+      await Promise.all([
+        ...reports.map((item) =>
+          api.createAnalysis(selectedId, {
+            job_title: item.title || "Imported report",
+            job_description: item.title || "Imported report",
+            compatibility_score: Number(item.confidence) || 0,
+            detected_skills: [...(item.matched || []), ...(item.missing || [])],
+            matched_skills: item.matched || [],
+            missing_skills: item.missing || [],
+            result: item,
+            model_metadata: { legacy: true },
+            created_at: Number.isFinite(item.id)
+              ? new Date(item.id).toISOString()
+              : undefined,
+          }),
+        ),
+        ...saved.map((record) =>
+          api.saveJobForProfile(selectedId, {
+            job_id: record.job?.id,
+            source: "jooble",
+            job_snapshot: record.job || {},
+          }),
+        ),
+      ]);
+      localStorage.setItem("cmLegacyImportedProfileId", selectedId);
+      localStorage.removeItem("cmHistory");
+      localStorage.removeItem("cmSavedJobs");
+      setMessage(`Imported ${reports.length} report(s) and ${saved.length} saved job(s).`);
+      await loadProfileData(selectedId);
+    } catch (caught) {
+      setError(caught.message || "Could not import legacy browser data.");
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -661,19 +669,6 @@ function JobSeekerTools({ onProfileChange }) {
       return;
     }
 
-    async function updateApplicationStatus(applicationId, status) {
-      try {
-        await api.updateApplication(applicationId, status);
-        setApplications((current) =>
-          current.map((item) =>
-            item.id === applicationId ? { ...item, status } : item,
-          ),
-        );
-        setMessage("Application status updated.");
-      } catch (caught) {
-        setError(caught.message || "Could not update application status.");
-      }
-    }
     const selected = jobs.find((job) => job.id === selectedJobId);
     if (!selected) {
       setError("Choose a recruiter-posted job.");
@@ -696,6 +691,20 @@ function JobSeekerTools({ onProfileChange }) {
     }
   }
 
+  async function updateApplicationStatus(applicationId, status) {
+    try {
+      await api.updateApplication(applicationId, status);
+      setApplications((current) =>
+        current.map((item) =>
+          item.id === applicationId ? { ...item, status } : item,
+        ),
+      );
+      setMessage("Application status updated.");
+    } catch (caught) {
+      setError(caught.message || "Could not update application status.");
+    }
+  }
+
   return (
     <>
       <CareerProfileWorkspace
@@ -704,6 +713,7 @@ function JobSeekerTools({ onProfileChange }) {
           onProfileChange?.(id);
         }}
       />
+      <CareerIntelligence profileId={profileId} />
       <section className="platform-panel">
         <h2>Recruiter-posted jobs</h2>
         {jobs.length === 0 ? <p>No recruiter jobs are available yet.</p> : (
@@ -770,7 +780,7 @@ function JobSeekerTools({ onProfileChange }) {
                   value={item.status}
                   onChange={(event) => updateApplicationStatus(item.id, event.target.value)}
                 >
-                  {["saved", "planning", "applied", "interview", "rejected", "offer"].map((status) => (
+                  {["saved", "planning", "applied", "under_review", "shortlisted", "interview", "rejected", "accepted", "withdrawn", "offer"].map((status) => (
                     <option key={status} value={status}>{status}</option>
                   ))}
                 </select>
@@ -910,8 +920,13 @@ function RoleDashboard({ user, onLogout, onProfileChange }) {
   );
 }
 
-export function Account({ onUser, onAuthenticated, onProfileChange }) {
-  const [mode, setMode] = useState("login");
+export function Account({
+  onUser,
+  onAuthenticated,
+  onProfileChange,
+  initialMode = "login",
+}) {
+  const [mode, setMode] = useState(initialMode);
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const refresh = async (authenticated = false) => {

@@ -1028,3 +1028,94 @@ python -m pytest backend/tests -q
 
 The backend requires valid `MONGODB_URI`, `SESSION_SECRET`, and related
 environment variables from `.env`.
+
+## 34. RoleSync V4 Implementation
+
+### V4 features implemented
+
+- **Career gap analyzer:** profile and active-resume information are compared
+  with pasted job requirements. The endpoint returns matching, missing,
+  preferred, experience, education, coverage, and actionable recommendation
+  data.
+- **Personalized roadmaps:** generated from extracted missing skills and
+  persisted in `career_roadmaps`. Milestones can be completed and annotated.
+- **Resume evolution:** two owned resume versions can be compared against the
+  same job description with the same deterministic requirement-coverage
+  formula.
+- **Job description intelligence:** pasted descriptions are parsed without
+  Jooble. Required/preferred skills, experience, education, responsibilities,
+  employment type, and keywords are extracted.
+- **Application analytics:** user/profile-owned applications are grouped by
+  status, source, compatibility range, company, role, resume version, and
+  recorded missing skills.
+- **Interview preparation:** deterministic, profile-based questions and
+  answer feedback are persisted in `interview_sessions`.
+- **Landing authentication actions:** Login and Create Account actions are
+  available on the landing page.
+
+### V4 architecture
+
+```mermaid
+flowchart LR
+  UI[React account workspace] --> API[FastAPI intelligence router]
+  API --> GAP[Deterministic gap engine]
+  API --> ROAD[Roadmap engine]
+  API --> COMP[Resume comparison engine]
+  API --> JOB[Job description extractor]
+  API --> APP[Application analytics]
+  API --> INT[Interview template engine]
+  GAP --> DB[(MongoDB)]
+  ROAD --> DB
+  COMP --> DB
+  JOB --> DB
+  APP --> DB
+  INT --> DB
+```
+
+The existing browser BiLSTM remains unchanged. V4 does not call an external
+LLM. Interview questions and feedback are explicitly deterministic fallbacks.
+
+### V4 database collections
+
+- `career_gap_analyses`
+- `career_roadmaps`
+- `resume_comparisons`
+- `job_description_analyses`
+- `interview_sessions`
+
+Existing `applications` records now support `applicationSource`,
+`resumeVersionId`, `compatibilityScore`, and `statusHistory`.
+
+### V4 endpoints
+
+- `POST /api/career-profiles/{profile_id}/gap-analysis`
+- `POST /api/career-profiles/{profile_id}/roadmaps`
+- `GET /api/career-profiles/{profile_id}/roadmaps`
+- `PATCH /api/career-profiles/{profile_id}/roadmaps/{roadmap_id}/milestones/{milestone_id}`
+- `POST /api/career-profiles/{profile_id}/resume-comparison`
+- `POST /api/career-profiles/{profile_id}/job-intelligence`
+- `GET /api/career-profiles/{profile_id}/application-analytics`
+- `POST /api/career-profiles/{profile_id}/interviews`
+- `GET /api/career-profiles/{profile_id}/interviews/{session_id}`
+- `POST /api/career-profiles/{profile_id}/interviews/{session_id}/answers`
+
+### V4 verification
+
+- `npm test`: 11 frontend tests passed.
+- `npm run build`: production build passed.
+- `python -m compileall backend`: passed.
+- `python -m pytest backend/tests -q`: 17 tests passed.
+- FastAPI route registration was inspected; V4 routes were present.
+- Live MongoDB, Jooble, and browser-level workflows remain unverified.
+
+### V4 limitations
+
+- Gap analysis uses the deterministic V4 engine unless a compatibility score
+  is supplied. The existing browser BiLSTM is not called from the backend.
+- Job-description review/correction is currently a manual input workflow;
+  extracted fields are displayed but not yet edited through a separate
+  structured review form.
+- Interview feedback is template-based and not LLM-generated.
+- Application analytics are descriptive and include a small-sample warning.
+- The V4 UI is integrated in the authenticated account workspace, but browser
+  end-to-end interaction was not executed.
