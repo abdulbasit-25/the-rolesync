@@ -1,0 +1,20 @@
+node_modules/
+.venv/
+dist/
+
+.env
+.env.*
+!.env.example
+
+Api.txt
+api.txt
+
+# Large local dataset
+RJDB-Training.zip
+
+.venv/
+node_modules/
+dist/
+__pycache__/
+.pytest_cache/
+.env

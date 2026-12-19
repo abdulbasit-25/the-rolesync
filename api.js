@@ -1,0 +1,178 @@
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
+
+function formatApiError(payload) {
+  if (Array.isArray(payload.detail)) {
+    return payload.detail
+      .map((item) => item.msg || item.message)
+      .filter(Boolean)
+      .join("; ");
+  }
+  return payload.detail || payload.error || "Request failed.";
+}
+
+export async function apiRequest(path, options = {}) {
+  let response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      ...options,
+      credentials: "include",
+      headers: {
+        ...(options.body ? { "Content-Type": "application/json" } : {}),
+        ...options.headers,
+      },
+    });
+  } catch (error) {
+    if (error instanceof TypeError) {
+      throw new Error("Unable to reach the API server.");
+    }
+    throw error;
+  }
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(formatApiError(payload));
+  }
+  return payload;
+}
+
+export const api = {
+  register: (data) =>
+    apiRequest("/api/auth/register", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  login: (data) =>
+    apiRequest("/api/auth/login", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  logout: () =>
+    apiRequest("/api/auth/logout", { method: "POST" }),
+  me: () => apiRequest("/api/users/me"),
+  profile: (data) =>
+    apiRequest("/api/users/me/profile", {
+      method: "PUT",
+      body: JSON.stringify(data),
+    }),
+  careerProfiles: (includeArchived = false) =>
+    apiRequest(`/api/career-profiles?include_archived=${includeArchived}`),
+  createCareerProfile: (data) =>
+    apiRequest("/api/career-profiles", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  updateCareerProfile: (profileId, data) =>
+    apiRequest(`/api/career-profiles/${encodeURIComponent(profileId)}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    }),
+  archiveCareerProfile: (profileId) =>
+    apiRequest(`/api/career-profiles/${encodeURIComponent(profileId)}`, {
+      method: "DELETE",
+    }),
+  resumeVersions: (profileId) =>
+    apiRequest(`/api/career-profiles/${encodeURIComponent(profileId)}/resume-versions`),
+  createResumeVersion: (profileId, data) =>
+    apiRequest(`/api/career-profiles/${encodeURIComponent(profileId)}/resume-versions`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  activateResumeVersion: (profileId, versionId) =>
+    apiRequest(`/api/career-profiles/${encodeURIComponent(profileId)}/resume-versions/${encodeURIComponent(versionId)}/activate`, {
+      method: "POST",
+    }),
+  deleteResumeVersion: (profileId, versionId) =>
+    apiRequest(`/api/career-profiles/${encodeURIComponent(profileId)}/resume-versions/${encodeURIComponent(versionId)}`, {
+      method: "DELETE",
+    }),
+  analyses: (profileId) =>
+    apiRequest(`/api/career-profiles/${encodeURIComponent(profileId)}/analyses`),
+  createAnalysis: (profileId, data) =>
+    apiRequest(`/api/career-profiles/${encodeURIComponent(profileId)}/analyses`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  deleteAnalysis: (profileId, analysisId) =>
+    apiRequest(`/api/career-profiles/${encodeURIComponent(profileId)}/analyses/${encodeURIComponent(analysisId)}`, {
+      method: "DELETE",
+    }),
+  savedJobsForProfile: (profileId) =>
+    apiRequest(`/api/career-profiles/${encodeURIComponent(profileId)}/saved-jobs`),
+  saveJobForProfile: (profileId, data) =>
+    apiRequest(`/api/career-profiles/${encodeURIComponent(profileId)}/saved-jobs`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  updateSavedJobStatus: (profileId, jobId, status) =>
+    apiRequest(`/api/career-profiles/${encodeURIComponent(profileId)}/saved-jobs/${encodeURIComponent(jobId)}/status`, {
+      method: "PATCH",
+      body: JSON.stringify({ status }),
+    }),
+  unsaveJobForProfile: (profileId, jobId) =>
+    apiRequest(`/api/career-profiles/${encodeURIComponent(profileId)}/saved-jobs/${encodeURIComponent(jobId)}`, {
+      method: "DELETE",
+    }),
+  recordExternalApplication: (profileId, data) =>
+    apiRequest(`/api/career-profiles/${encodeURIComponent(profileId)}/external-applications`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  createJob: (data) =>
+    apiRequest("/api/jobs", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  updateJob: (jobId, data) =>
+    apiRequest(`/api/jobs/${encodeURIComponent(jobId)}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    }),
+  closeJob: (jobId) =>
+    apiRequest(`/api/jobs/${encodeURIComponent(jobId)}/status`, {
+      method: "PATCH",
+      body: JSON.stringify({ status: "closed" }),
+    }),
+  deleteJob: (jobId) =>
+    apiRequest(`/api/jobs/${encodeURIComponent(jobId)}`, {
+      method: "DELETE",
+    }),
+  recruiterProfile: () => apiRequest("/api/recruiters/me"),
+  recruiterJobs: () => apiRequest("/api/recruiters/me/jobs"),
+  recruiterApplicants: () => apiRequest("/api/recruiters/me/applications"),
+  recruiterPublishedJobs: () =>
+    apiRequest("/api/jobs?source=recruiter&limit=100"),
+  discoverJobs: (keywords = "", location = "") =>
+    apiRequest(
+      `/api/jobs?keywords=${encodeURIComponent(keywords)}&location=${encodeURIComponent(location)}`,
+    ),
+  applyForJob: (jobId, recruiterId, coverLetter, profileId = "") =>
+    apiRequest(
+      `/api/applications?job_id=${encodeURIComponent(jobId)}&recruiter_id=${encodeURIComponent(recruiterId)}&cover_letter=${encodeURIComponent(coverLetter)}&profile_id=${encodeURIComponent(profileId)}`,
+      { method: "POST" },
+    ),
+  seekerApplications: () => apiRequest("/api/applications"),
+  updateApplication: (applicationId, status, notes = "") =>
+    apiRequest(`/api/applications/${encodeURIComponent(applicationId)}`, {
+      method: "PUT",
+      body: JSON.stringify({ status, notes }),
+    }),
+  reviewApplication: (applicationId, statusValue, notes = "") =>
+    apiRequest(`/api/recruiters/me/applications/${encodeURIComponent(applicationId)}?status_value=${encodeURIComponent(statusValue)}&notes=${encodeURIComponent(notes)}`, {
+      method: "PUT",
+    }),
+  adminDashboard: () => apiRequest("/api/admin/dashboard"),
+  adminUsers: () => apiRequest("/api/admin/users"),
+  adminJobs: () => apiRequest("/api/admin/jobs"),
+  adminApplications: () => apiRequest("/api/admin/applications"),
+  adminSetUserStatus: (userId, accountStatus) =>
+    apiRequest(`/api/admin/users/${encodeURIComponent(userId)}/status?account_status=${encodeURIComponent(accountStatus)}`, {
+      method: "POST",
+    }),
+  adminModerateJob: (jobId, status) =>
+    apiRequest(`/api/admin/jobs/${encodeURIComponent(jobId)}/moderate?status_value=${encodeURIComponent(status)}`, {
+      method: "POST",
+    }),
+  searchJobs: (keywords, location = "") =>
+    apiRequest(`/api/jobs/search?keywords=${encodeURIComponent(keywords)}&location=${encodeURIComponent(location)}`, {
+      method: "POST",
+    }),
+};

@@ -1,0 +1,148 @@
+from datetime import datetime
+from typing import Literal
+
+from pydantic import BaseModel, EmailStr, Field, HttpUrl, validator
+
+
+Role = Literal["job_seeker", "recruiter", "admin"]
+
+
+class RegisterRequest(BaseModel):
+    name: str = Field(min_length=2, max_length=100)
+    email: EmailStr
+    password: str = Field(min_length=8, max_length=128)
+    confirm_password: str
+    role: Literal["job_seeker", "recruiter"]
+    company_name: str | None = Field(default=None, max_length=120)
+    company_website: str | None = Field(default=None, max_length=255)
+    company_description: str | None = Field(default=None, max_length=2000)
+
+    @validator("confirm_password")
+    def passwords_match(cls, value, values):
+        if value != values.get("password"):
+            raise ValueError("Passwords do not match")
+        return value
+
+    @validator("company_name")
+    def recruiter_company(cls, value, values):
+        if values.get("role") == "recruiter" and not value:
+            raise ValueError("Company name is required for recruiters")
+        return value
+
+
+class LoginRequest(BaseModel):
+    email: EmailStr
+    password: str = Field(min_length=1, max_length=128)
+
+
+class UserOut(BaseModel):
+    id: str
+    name: str
+    email: EmailStr
+    role: Role
+    account_status: Literal["active", "suspended"] = "active"
+    created_at: datetime
+
+
+class ProfileUpdate(BaseModel):
+    phone: str | None = None
+    location: str | None = None
+    headline: str | None = None
+    bio: str | None = None
+    skills: list[str] = []
+    education: list[dict] = []
+    experience: list[dict] = []
+    projects: list[dict] = []
+    resume: dict | None = None
+
+
+class JobCreate(BaseModel):
+    title: str = Field(min_length=2, max_length=160)
+    description: str = Field(min_length=10, max_length=20000)
+    location: str = Field(min_length=1, max_length=160)
+    employment_type: Literal[
+        "full_time", "part_time", "contract", "internship", "temporary"
+    ] = "full_time"
+    experience_level: Literal["any", "entry", "mid", "senior", "lead"] = "any"
+    required_skills: list[str] = []
+    preferred_skills: list[str] = []
+    salary: str | None = None
+    application_url: HttpUrl | None = None
+    application_instructions: str | None = None
+    application_deadline: datetime | None = None
+    remote_mode: Literal["on_site", "hybrid", "remote"] = "on_site"
+
+
+class JobUpdate(JobCreate):
+    status: Literal["draft", "published", "paused", "closed"] = "published"
+
+
+class JobStatusUpdate(BaseModel):
+    status: Literal["published", "paused", "closed"]
+
+
+class ApplicationUpdate(BaseModel):
+    status: Literal["saved", "planning", "applied", "interview", "rejected", "offer"]
+    notes: str | None = Field(default=None, max_length=5000)
+
+
+class CareerProfileCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
+    headline: str | None = Field(default=None, max_length=160)
+    location: str | None = Field(default=None, max_length=160)
+    email: EmailStr | None = None
+    linkedin_url: HttpUrl | None = None
+    portfolio_url: HttpUrl | None = None
+    github_url: HttpUrl | None = None
+    skills: list[str] = []
+    education: list[dict] = []
+    experience: list[dict] = []
+    projects: list[dict] = []
+    certifications: list[dict] = []
+    career_preferences: dict = {}
+
+
+class CareerProfileUpdate(CareerProfileCreate):
+    name: str | None = Field(default=None, min_length=1, max_length=100)
+
+
+class ResumeVersionCreate(BaseModel):
+    file_name: str = Field(min_length=1, max_length=255)
+    extracted_text: str = Field(min_length=1)
+    version_label: str | None = Field(default=None, max_length=80)
+    file_url: str | None = Field(default=None, max_length=2048)
+    source: Literal["upload", "manual"] = "upload"
+    activate: bool = True
+
+
+class AnalysisCreate(BaseModel):
+    resume_version_id: str | None = None
+    job_title: str = Field(min_length=1, max_length=160)
+    company_name: str | None = Field(default=None, max_length=160)
+    job_description: str = Field(min_length=1, max_length=20000)
+    compatibility_score: float = Field(ge=0, le=100)
+    detected_skills: list[str] = []
+    matched_skills: list[str] = []
+    missing_skills: list[str] = []
+    result: dict = {}
+    model_metadata: dict = {}
+    created_at: datetime | None = None
+
+
+class SavedJobCreate(BaseModel):
+    job_id: str | None = None
+    source: Literal["jooble", "recruiter"] = "jooble"
+    job_snapshot: dict = {}
+    status: Literal["Saved", "Planning to Apply", "Applied", "Interview", "Rejected", "Offer"] = "Saved"
+
+
+class SavedJobUpdate(BaseModel):
+    status: Literal["Saved", "Planning to Apply", "Applied", "Interview", "Rejected", "Offer"]
+
+
+class ExternalApplicationCreate(BaseModel):
+    job_id: str | None = None
+    external_url: HttpUrl
+    job_snapshot: dict = {}
+    applied_at: datetime | None = None
+

@@ -1,0 +1,139 @@
+# The RoleSync
+The RoleSync is a React/Vite career intelligence application with a FastAPI/MongoDB account platform. It includes the existing local résumé/job-description analyzer, secure Jooble discovery, account-owned career profiles, resume version history, analysis history, saved jobs, and application tracking.
+
+Use Node.js 22.12+ with npm.
+
+## Local setup
+
+```text
+npm ci
+npm run dev
+```
+
+Open the URL printed by Vite. `npm run dev` includes a local `/api/jobs` middleware that uses the server-side `JOOBLE_API_KEY`.
+
+Copy `.env.example` to `.env` and set:
+
+```text
+JOOBLE_API_KEY=your_jooble_api_key_here
+MONGODB_URI=mongodb+srv://<username>:<password>@cluster0.em23vrg.mongodb.net/<database>?retryWrites=true&w=majority
+MONGODB_DATABASE=careermatch
+SESSION_SECRET=replace_with_a_long_random_secret
+ADMIN_EMAIL=admin@example.com
+ADMIN_PASSWORD=replace_with_a_12_character_admin_password
+VITE_API_BASE_URL=http://localhost:8000
+FRONTEND_ORIGIN=http://localhost:5173
+COOKIE_SECURE=false
+```
+
+Never put secrets in React components, frontend JavaScript, or `VITE_*` variables. Keep
+`MONGODB_URI` and `SESSION_SECRET` server-side only.
+
+Start the FastAPI backend with:
+
+```text
+python -m uvicorn backend.main:app --env-file .env --reload
+```
+
+The frontend requires authentication for Analyzer, Discover Jobs, and Dashboard.
+After registration, RoleSync creates one initial career profile. Additional
+profiles can be created from the job-seeker account workspace.
+
+Create the first administrator only through the controlled seed script:
+
+```text
+python -m backend.seed_admin
+```
+
+## Jooble integration
+
+The browser sends a request only to `/api/jobs`. The server-side service then calls the documented Jooble endpoint:
+
+```text
+POST https://pk.jooble.org/api/{JOOBLE_API_KEY}
+Content-Type: application/json
+
+{"keywords":"React developer","location":"Remote"}
+```
+
+The service:
+
+- Keeps the key on the server.
+- Applies a request timeout.
+- Handles 429 rate-limit responses.
+- Caches successful searches in memory.
+- Normalizes Jooble results.
+- Removes duplicate listings.
+- Returns useful error codes to the UI.
+
+## Account-owned career data
+
+The FastAPI backend stores career profiles, resume versions, analysis reports,
+saved jobs, and application records in MongoDB. Every profile and record is
+checked against the authenticated account and profile owner.
+
+The browser's legacy `cmHistory` and `cmSavedJobs` keys can be imported into a
+selected career profile from the Account page. The import is explicit and
+requires confirmation.
+
+The current API documentation supplied with the project only documents `keywords` and `location`. The RoleSync does not invent unsupported Jooble parameters.
+
+## Production build and tests
+
+```text
+npm test
+npm run build
+```
+
+The build outputs static assets in `dist`. Vercel serves `api/jobs.js` as a serverless function.
+
+## Vercel deployment
+
+1. Import this project into Vercel.
+2. Open Project Settings → Environment Variables.
+3. Add `JOOBLE_API_KEY` with the Jooble key.
+4. Configure it for Production, Preview, and Development.
+5. Redeploy the project.
+
+Do not paste the key into `vercel.json`, source files, or frontend environment variables. The key is required only on the server.
+
+## Existing analyzer
+
+The browser runs the pretrained Siamese BiLSTM locally with `model.js` and `worker.js`. `public/encoder.bin` and `public/vocab.json` are exports of the supplied RJDB inference weights. English inputs are truncated to 220 tokens per document. The separate keyword dictionary checks the full text.
+
+The existing analyzer can still show reports locally, but authenticated
+analysis completion is persisted to the selected career profile. PDF support
+requires selectable text. Use print to save reports as PDF.
+
+For educational use. Model confidence describes the predicted class only.
+
+Model source: https://github.com/Rb927-rishi/Resume-Job-Description-Matching-using-Siamese-BiLSTM-Deep-Learning
+
+Dataset: https://github.com/megagonlabs/rjdb
+
+## Security note
+
+The supplied `Api.txt` contained a real Jooble key. It has been migrated to `.env`, and `Api.txt` plus secret-bearing environment files are ignored by `.gitignore`. The key should be rotated through Jooble because the supplied file exposed it outside the server environment.
+
+## Use your own model locally
+
+The companion `export_model.py` uses Python with NumPy and PyTorch. Back up `public/encoder.bin` and `public/vocab.json` before changing them. Close the dev server, then run:
+
+```text
+python export_model.py "C:\path\to\RJDB-results\your-run"
+npm run dev
+```
+
+Reload the page after conversion. Reports saved in your browser are not recomputed.
+For educational use. Model confidence describes the predicted class only.
+Model source https://github.com/Rb927-rishi/Resume-Job-Description-Matching-using-Siamese-BiLSTM-Deep-Learning
+Dataset https://github.com/megagonlabs/rjdb
+
+## Use your own model locally
+
+The companion export_model.py in the downloadable source ZIP uses Python with NumPy and PyTorch in your notebook environment. Back up public/encoder.bin and public/vocab.json before changing them. Close the dev server, then run the following from the project folder with your own results directory containing best.pt and vocabulary.json.
+
+    python export_model.py "C:\path\to\RJDB-results\your-run"
+    npm run dev
+
+Reload the page after conversion. This changes your local copy only. Reports saved in your browser are not recomputed, so keep track of the weights used when comparing results. The browser receives all deployed weights.
