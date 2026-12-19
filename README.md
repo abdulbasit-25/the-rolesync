@@ -34,7 +34,7 @@ Copy `.env.example` to `.env` and set:
 ```text
 JOOBLE_API_KEY=your_jooble_api_key_here
 MONGODB_URI=mongodb+srv://<username>:<password>@cluster0.em23vrg.mongodb.net/<database>?retryWrites=true&w=majority
-MONGODB_DATABASE=careermatch
+MONGODB_DATABASE=rolesync-dashboard-testing
 SESSION_SECRET=replace_with_a_long_random_secret
 ADMIN_EMAIL=admin@example.com
 ADMIN_PASSWORD=replace_with_a_12_character_admin_password
@@ -55,6 +55,42 @@ python -m uvicorn backend.main:app --env-file .env --reload
 The frontend requires authentication for Analyzer, Discover Jobs, and Dashboard.
 After registration, RoleSync creates one initial career profile. Additional
 profiles can be created from the job-seeker account workspace.
+
+## Fresh MongoDB testing database
+
+The local `.env` selects the separate database
+`rolesync-dashboard-testing`. It uses the existing MongoDB connection string,
+but `MONGODB_DATABASE` overrides the database name in the URI. The original
+`careermatch` database is not modified by this configuration.
+
+The backend initializes the collections used by the current architecture:
+
+- `users`
+- `job_seeker_profiles`
+- `recruiter_profiles`
+- `career_profiles`
+- `resume_versions`
+- `analysis_results`
+- `saved_jobs`
+- `applications`
+- `jobs`
+- `notifications`
+- `admin_logs`
+- `career_gap_analyses`
+- `career_roadmaps`
+- `resume_comparisons`
+- `job_description_analyses`
+- `interview_sessions`
+
+The V5.2 requested names map to existing collections:
+
+- profiles → `career_profiles`
+- resumes → `resume_versions`
+- analysis_history → `analysis_results`
+- roadmaps → `career_roadmaps`
+
+Set `MONGODB_DATABASE=careermatch` only when intentionally using the legacy
+database. Never copy legacy users into the testing database.
 
 Create the first administrator only through the controlled seed script:
 

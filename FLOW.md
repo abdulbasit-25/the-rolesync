@@ -1210,3 +1210,71 @@ state.
 - `git diff --check`: passed.
 
 Real browser login/logout and live backend cookie behavior remain unverified.
+
+## 37. RoleSync V5.2 Fresh MongoDB Testing Environment
+
+### Database configuration
+
+- Testing database: `rolesync-dashboard-testing`
+- Existing MongoDB connection string: retained in `MONGODB_URI`
+- Database selection: `MONGODB_DATABASE=rolesync-dashboard-testing`
+- Legacy database: `careermatch` remains untouched and recoverable by setting
+  `MONGODB_DATABASE=careermatch`
+- The backend does not migrate or copy legacy accounts.
+
+### Actual collections initialized
+
+The current architecture uses these collection names:
+
+- `users`
+- `job_seeker_profiles`
+- `recruiter_profiles`
+- `career_profiles`
+- `resume_versions`
+- `analysis_results`
+- `saved_jobs`
+- `applications`
+- `jobs`
+- `notifications`
+- `admin_logs`
+- `career_gap_analyses`
+- `career_roadmaps`
+- `resume_comparisons`
+- `job_description_analyses`
+- `interview_sessions`
+
+The V5.2 requested names map to existing collections rather than creating
+duplicates:
+
+- profiles → `career_profiles`
+- resumes → `resume_versions`
+- analysis_history → `analysis_results`
+- roadmaps → `career_roadmaps`
+
+### Initialization behavior
+
+`backend.database.ensure_collections()` creates missing collections before
+indexes are established. `backend.main.lifespan` now awaits database
+initialization before the FastAPI application accepts requests.
+
+Required indexes include:
+
+- unique user email;
+- unique external-job source/external ID;
+- profile-scoped saved jobs and applications;
+- profile/date indexes for resume versions, analyses, gap analyses, roadmaps,
+  resume comparisons, job-description analyses, and interview sessions;
+- recruiter job/status and application recruiter/status indexes.
+
+### Verification
+
+- `npm run build`: passed.
+- `npm test`: 16 tests passed.
+- `python -m compileall backend`: passed.
+- `python -m pytest backend/tests -q`: 18 tests passed.
+- `git diff --check`: passed.
+- `settings.mongodb_database` was verified as
+  `rolesync-dashboard-testing`.
+- Live MongoDB connection and real registration/login workflow were attempted
+  but did not complete in the sandbox; the database remains unverified over
+  live Atlas.

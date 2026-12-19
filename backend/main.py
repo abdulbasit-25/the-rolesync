@@ -1,4 +1,3 @@
-import asyncio
 import logging
 from contextlib import asynccontextmanager
 
@@ -14,18 +13,13 @@ from .rate_limit import auth_rate_limit
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    connection_task = asyncio.create_task(connect())
-
-    def log_connection_error(task):
-        if task.cancelled():
-            return
-        error = task.exception()
-        if error:
-            logging.error("MongoDB connection failed: %s", type(error).__name__)
-
-    connection_task.add_done_callback(log_connection_error)
+    try:
+        await connect()
+    except (RuntimeError, OSError, PyMongoError) as error:
+        logging.error("MongoDB connection failed: %s", type(error).__name__)
+        await disconnect()
+        raise
     yield
-    connection_task.cancel()
     await disconnect()
 
 

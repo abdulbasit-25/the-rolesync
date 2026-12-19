@@ -9,6 +9,25 @@ SAVED_JOB_INDEX = "saved_job_profile_unique"
 OLD_APPLICATION_INDEX = "userId_1_jobId_1"
 APPLICATION_INDEX = "application_profile_unique"
 
+REQUIRED_COLLECTIONS = (
+    "users",
+    "job_seeker_profiles",
+    "recruiter_profiles",
+    "career_profiles",
+    "resume_versions",
+    "analysis_results",
+    "saved_jobs",
+    "applications",
+    "jobs",
+    "notifications",
+    "admin_logs",
+    "career_gap_analyses",
+    "career_roadmaps",
+    "resume_comparisons",
+    "job_description_analyses",
+    "interview_sessions",
+)
+
 
 def external_job_index_is_current(index_info):
     index = index_info.get(EXTERNAL_JOB_INDEX)
@@ -56,6 +75,13 @@ async def ensure_profile_scoped_index(collection, old_name, new_name):
     )
 
 
+async def ensure_collections(database):
+    existing = set(await database.list_collection_names())
+    for name in REQUIRED_COLLECTIONS:
+        if name not in existing:
+            await database.create_collection(name)
+
+
 async def connect():
     global client
     if not settings.mongodb_uri:
@@ -68,6 +94,7 @@ async def connect():
         )
     await client.admin.command("ping")
     db = client[settings.mongodb_database]
+    await ensure_collections(db)
     await db.users.create_index("email", unique=True)
     await ensure_external_job_index(db.jobs)
     await db.jobs.create_index([("recruiterId", 1), ("status", 1)])

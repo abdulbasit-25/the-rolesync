@@ -154,7 +154,7 @@ environment variable read by the code:
 | Variable | Used for | Required? | Placeholder |
 |---|---|---|---|
 | `MONGODB_URI` | MongoDB Atlas connection string used by Motor/PyMongo | Yes, for database operations | `mongodb+srv://<username>:<password>@<cluster-host>/<database>?retryWrites=true&w=majority` |
-| `MONGODB_DATABASE` | Database name selected by FastAPI | No; code defaults to `careermatch` | `careermatch` |
+| `MONGODB_DATABASE` | Database name selected by FastAPI | No; code defaults to `careermatch` | `rolesync-dashboard-testing` |
 | `SESSION_SECRET` | Signs/validates JWT session tokens | Yes, for registration/login | `replace_with_a_long_random_secret` |
 | `JOOBLE_API_KEY` | Server-side Jooble API key | Yes, for Jooble job search | `your_jooble_api_key_here` |
 | `ADMIN_EMAIL` | Email used by the controlled admin seed script | Yes, for admin seeding | `admin@example.com` |
@@ -183,8 +183,9 @@ creation script. You must create the Atlas resources yourself.
 7. Replace the username, password and database name in your local copy.
 
 The backend selects the database using `MONGODB_DATABASE`; `careermatch` is
-the code default. Keep `MONGODB_DATABASE` and the database name in the URI
-consistent for clarity.
+the code default. The V5.2 testing environment sets
+`MONGODB_DATABASE=rolesync-dashboard-testing`. Keep `MONGODB_DATABASE` and
+the database name in the URI consistent for clarity.
 
 Do not paste a real password or connection string into this guide or into
 source files. If a password contains URI-reserved characters, percent-encode
@@ -495,7 +496,7 @@ For a separate deployment, configure server-side values:
 
 ```text
 MONGODB_URI=<atlas connection string>
-MONGODB_DATABASE=careermatch
+MONGODB_DATABASE=rolesync-dashboard-testing
 SESSION_SECRET=<long random secret>
 JOOBLE_API_KEY=<Jooble key>
 FRONTEND_ORIGIN=https://<deployed-frontend-origin>
