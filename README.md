@@ -130,6 +130,20 @@ V5 separates the public website from the authenticated application:
 The frontend uses browser History API routing without adding a router
 dependency. Backend authorization remains the source of truth.
 
+## V5.1 authentication reliability
+
+- Authentication uses explicit `loading`, `authenticated`, and
+  `unauthenticated` states.
+- Initial session verification runs once and is protected from stale
+  completion.
+- Login success updates authenticated state immediately; it does not wait for
+  another session verification request.
+- Login and session verification requests have bounded timeouts.
+- HTTP errors preserve status codes for 401/timeout handling.
+- Dashboard sections load independently so one failed endpoint does not block
+  the dashboard layout.
+- Public login/register pages do not perform a duplicate session check.
+
 The current API documentation supplied with the project only documents `keywords` and `location`. The RoleSync does not invent unsupported Jooble parameters.
 
 ## Production build and tests

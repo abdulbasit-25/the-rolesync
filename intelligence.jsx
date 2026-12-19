@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "./api";
 
 const TABS = [
@@ -21,9 +21,12 @@ export function DashboardOverview({ profileId, onNavigate }) {
   const [roadmaps, setRoadmaps] = useState([]);
   const [savedJobs, setSavedJobs] = useState([]);
   const [analytics, setAnalytics] = useState(null);
-  const [error, setError] = useState("");
+  const [sectionErrors, setSectionErrors] = useState({});
+  const [sectionLoading, setSectionLoading] = useState({});
+  const requestIdRef = useRef(0);
 
-  useEffect(() => {
+  const loadAll = useCallback(() => {
+    const requestId = ++requestIdRef.current;
     if (!profileId) {
       setProfile(null);
       setVersions([]);
@@ -33,29 +36,53 @@ export function DashboardOverview({ profileId, onNavigate }) {
       setAnalytics(null);
       return;
     }
-    Promise.all([
+    setSectionErrors({});
+    const load = (name, request, apply) => {
+      setSectionLoading((current) => ({ ...current, [name]: true }));
+      request
+        .then((value) => {
+          if (requestId === requestIdRef.current) apply(value);
+        })
+        .catch((caught) => {
+          if (requestId === requestIdRef.current) {
+            setSectionErrors((current) => ({
+              ...current,
+              [name]: caught.message || "Could not load this section.",
+            }));
+          }
+        })
+        .finally(() => {
+          if (requestId === requestIdRef.current) {
+            setSectionLoading((current) => ({ ...current, [name]: false }));
+          }
+        });
+    };
+    load(
+      "profile",
       api.careerProfiles(),
-      api.resumeVersions(profileId),
-      api.analyses(profileId),
-      api.roadmaps(profileId),
-      api.savedJobsForProfile(profileId),
-      api.applicationAnalytics(profileId),
-    ])
-      .then(([profileResult, versionResult, analysisResult, roadmapResult, savedResult, analyticsResult]) => {
+      (result) =>
         setProfile(
-          (profileResult.profiles || []).find((item) => item.id === profileId) ||
-            null,
-        );
-        setVersions(versionResult.versions || []);
-        setAnalyses(analysisResult.analyses || []);
-        setRoadmaps(roadmapResult.roadmaps || []);
-        setSavedJobs(savedResult.jobs || []);
-        setAnalytics(analyticsResult);
-      })
-      .catch((caught) =>
-        setError(caught.message || "Could not load dashboard data."),
-      );
+          (result.profiles || []).find((item) => item.id === profileId) || null,
+        ),
+    );
+    load("resume", api.resumeVersions(profileId), (result) =>
+      setVersions(result.versions || []),
+    );
+    load("analyses", api.analyses(profileId), (result) =>
+      setAnalyses(result.analyses || []),
+    );
+    load("roadmaps", api.roadmaps(profileId), (result) =>
+      setRoadmaps(result.roadmaps || []),
+    );
+    load("saved", api.savedJobsForProfile(profileId), (result) =>
+      setSavedJobs(result.jobs || []),
+    );
+    load("applications", api.applicationAnalytics(profileId), setAnalytics);
   }, [profileId]);
+
+  useEffect(() => {
+    loadAll();
+  }, [loadAll]);
 
   const activeResume = versions.find((version) => version.isActive);
   const latestAnalysis = analyses[0];
@@ -76,7 +103,12 @@ export function DashboardOverview({ profileId, onNavigate }) {
         <span className="page-label">Career dashboard</span>
         <h1>{profile ? `Welcome back, ${profile.name}` : "Welcome to RoleSync"}</h1>
         <p>{profile ? profile.headline || "Your career workspace is ready." : "Create a career profile to begin."}</p>
-        {error && <p className="platform-error" role="alert">{error}</p>}
+        {Object.keys(sectionErrors).length > 0 && (
+          <p className="platform-error" role="alert">
+            One or more dashboard sections failed to load.
+            <button className="secondary" onClick={loadAll}>Retry dashboard</button>
+          </p>
+        )}
       </section>
       <section className="platform-panel">
         <h2>Active career profile</h2>
@@ -85,6 +117,8 @@ export function DashboardOverview({ profileId, onNavigate }) {
         ) : (
           <div><p>No career profile selected.</p><button className="primary" onClick={() => onNavigate("career-profiles")}>Create career profile</button></div>
         )}
+        {sectionLoading.profile && <p>Loading profile…</p>}
+        {sectionErrors.profile && <p className="platform-error" role="alert">{sectionErrors.profile}</p>}
       </section>
       <section className="platform-panel">
         <h2>Current resume</h2>
@@ -93,6 +127,8 @@ export function DashboardOverview({ profileId, onNavigate }) {
         ) : (
           <div><p>No resume uploaded yet.</p><button className="primary" onClick={() => onNavigate("career-profiles")}>Upload resume</button></div>
         )}
+        {sectionLoading.resume && <p>Loading resume…</p>}
+        {sectionErrors.resume && <p className="platform-error" role="alert">{sectionErrors.resume}</p>}
       </section>
       <section className="platform-panel">
         <h2>Latest compatibility analysis</h2>
@@ -101,6 +137,8 @@ export function DashboardOverview({ profileId, onNavigate }) {
         ) : (
           <div><p>No analysis saved yet.</p><button className="primary" onClick={() => onNavigate("analyzer")}>Analyze a job</button></div>
         )}
+        {sectionLoading.analyses && <p>Loading analyses…</p>}
+        {sectionErrors.analyses && <p className="platform-error" role="alert">{sectionErrors.analyses}</p>}
       </section>
       <section className="platform-panel">
         <h2>Roadmap progress</h2>
@@ -109,12 +147,18 @@ export function DashboardOverview({ profileId, onNavigate }) {
         ) : (
           <div><p>No career roadmap created.</p><button className="primary" onClick={() => onNavigate("roadmap")}>Create career roadmap</button></div>
         )}
+        {sectionLoading.roadmaps && <p>Loading roadmap…</p>}
+        {sectionErrors.roadmaps && <p className="platform-error" role="alert">{sectionErrors.roadmaps}</p>}
       </section>
       <section className="platform-panel">
         <h2>Recent activity</h2>
         <p>{analyses.length} saved analysis report(s).</p>
         <p>{savedJobs.length} saved job(s).</p>
         <p>{analytics ? `${analytics.total} application(s)` : "No application data."}</p>
+        {sectionLoading.saved && <p>Loading saved jobs…</p>}
+        {sectionErrors.saved && <p className="platform-error" role="alert">{sectionErrors.saved}</p>}
+        {sectionLoading.applications && <p>Loading applications…</p>}
+        {sectionErrors.applications && <p className="platform-error" role="alert">{sectionErrors.applications}</p>}
         {!savedJobs.length && (
           <button className="secondary" onClick={() => onNavigate("discover")}>Explore jobs</button>
         )}

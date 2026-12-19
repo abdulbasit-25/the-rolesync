@@ -1,4 +1,12 @@
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
+const API_BASE_URL = (import.meta.env?.VITE_API_BASE_URL || "").replace(/\/$/, "");
+
+export class ApiError extends Error {
+  constructor(message, status = 0) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+  }
+}
 
 function formatApiError(payload) {
   if (Array.isArray(payload.detail)) {
@@ -11,25 +19,41 @@ function formatApiError(payload) {
 }
 
 export async function apiRequest(path, options = {}) {
+  const {
+    timeoutMs = 8000,
+    signal,
+    ...fetchOptions
+  } = options;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  const abortFromCaller = () => controller.abort();
+  signal?.addEventListener("abort", abortFromCaller, { once: true });
   let response;
   try {
     response = await fetch(`${API_BASE_URL}${path}`, {
-      ...options,
+      ...fetchOptions,
       credentials: "include",
+      signal: controller.signal,
       headers: {
-        ...(options.body ? { "Content-Type": "application/json" } : {}),
-        ...options.headers,
+        ...(fetchOptions.body ? { "Content-Type": "application/json" } : {}),
+        ...fetchOptions.headers,
       },
     });
   } catch (error) {
+    if (error.name === "AbortError") {
+      throw new ApiError("The request timed out. Please try again.", 408);
+    }
     if (error instanceof TypeError) {
-      throw new Error("Unable to reach the API server.");
+      throw new ApiError("Unable to reach the API server.", 0);
     }
     throw error;
+  } finally {
+    clearTimeout(timeout);
+    signal?.removeEventListener("abort", abortFromCaller);
   }
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
-    throw new Error(formatApiError(payload));
+    throw new ApiError(formatApiError(payload), response.status);
   }
   return payload;
 }
@@ -39,15 +63,17 @@ export const api = {
     apiRequest("/api/auth/register", {
       method: "POST",
       body: JSON.stringify(data),
+      timeoutMs: 10000,
     }),
   login: (data) =>
     apiRequest("/api/auth/login", {
       method: "POST",
       body: JSON.stringify(data),
+      timeoutMs: 10000,
     }),
   logout: () =>
-    apiRequest("/api/auth/logout", { method: "POST" }),
-  me: () => apiRequest("/api/users/me"),
+    apiRequest("/api/auth/logout", { method: "POST", timeoutMs: 8000 }),
+  me: () => apiRequest("/api/users/me", { timeoutMs: 8000 }),
   profile: (data) =>
     apiRequest("/api/users/me/profile", {
       method: "PUT",

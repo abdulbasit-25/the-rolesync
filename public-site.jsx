@@ -44,6 +44,8 @@ export function PublicSite({
   mode = "home",
   onNavigate,
   onAuthenticated,
+  authError,
+  onRetrySession,
 }) {
   const [initialMode] = useState(mode === "register" ? "register" : "login");
 
@@ -72,6 +74,9 @@ export function PublicSite({
           initialMode={initialMode}
           onAuthenticated={onAuthenticated}
           onUser={() => {}}
+          skipSessionCheck
+          sessionError={authError}
+          onRetrySession={onRetrySession}
         />
       )}
     </div>

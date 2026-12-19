@@ -19,11 +19,12 @@ function AuthForm({ mode, onSuccess }) {
     data.role = role;
     try {
       if (mode === "register") {
-        await api.register(data);
+        const created = await api.register(data);
+        onSuccess(created);
       } else {
-        await api.login(data);
+        const authenticated = await api.login(data);
+        onSuccess(authenticated);
       }
-      onSuccess();
     } catch (caught) {
       setError(caught.message);
     } finally {
@@ -926,16 +927,18 @@ export function Account({
   onProfileChange,
   initialMode = "login",
   onLogout,
+  skipSessionCheck = false,
+  sessionError = "",
+  onRetrySession,
 }) {
   const [mode, setMode] = useState(initialMode);
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
-  const refresh = async (authenticated = false) => {
+  const refresh = async () => {
     try {
       const payload = await api.me();
       setUser(payload.user);
       onUser?.(payload.user);
-      if (authenticated) onAuthenticated?.(payload.user);
     } catch {
       setUser(null);
       onUser?.(null);
@@ -943,7 +946,13 @@ export function Account({
       setLoading(false);
     }
   };
-  useEffect(() => { refresh(); }, []);
+  useEffect(() => {
+    if (skipSessionCheck) {
+      setLoading(false);
+      return;
+    }
+    refresh();
+  }, [skipSessionCheck]);
   async function logout() {
     await api.logout();
     setUser(null);
@@ -958,7 +967,24 @@ export function Account({
         <div><span className="brand-kicker">Secure account</span><h1>{mode === "login" ? "Welcome back" : "Create your account"}</h1><p>Job seekers and recruiters use separate dashboards with server-enforced permissions.</p></div>
         <div className="platform-auth-box">
           <div className="platform-tabs"><button className={mode === "login" ? "active" : ""} onClick={() => setMode("login")}>Sign in</button><button className={mode === "register" ? "active" : ""} onClick={() => setMode("register")}>Register</button></div>
-          <AuthForm mode={mode} onSuccess={() => refresh(true)} />
+          {sessionError && (
+            <p className="platform-error" role="alert">
+              {sessionError}
+              {onRetrySession && (
+                <button className="secondary" onClick={onRetrySession}>
+                  Retry session check
+                </button>
+              )}
+            </p>
+          )}
+          <AuthForm
+            mode={mode}
+            onSuccess={(authenticatedUser) => {
+              setUser(authenticatedUser);
+              onUser?.(authenticatedUser);
+              onAuthenticated?.(authenticatedUser);
+            }}
+          />
         </div>
       </section>
     </div>

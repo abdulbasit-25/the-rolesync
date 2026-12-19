@@ -1,4 +1,10 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { createRoot } from "react-dom/client";
 import {
   ScanLine,
@@ -34,6 +40,7 @@ import {
 import { CareerIntelligence } from "./intelligence";
 import { AuthenticatedShell } from "./authenticated-shell";
 import { PublicSite } from "./public-site";
+import { createAuthLifecycle } from "./auth-lifecycle";
 import { extractCareerProfile } from "./career";
 import { createSavedJobsStore, loadSavedJobs } from "./saved-jobs";
 import { extractResumeFile } from "./resume";
@@ -918,7 +925,10 @@ function NotFound({ onNavigate }) {
 function AppRouter() {
   const [path, setPath] = useState(window.location.pathname);
   const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [authStatus, setAuthStatus] = useState("loading");
+  const [authError, setAuthError] = useState("");
+  const authLifecycleRef = useRef(createAuthLifecycle());
+  const hasCheckedSessionRef = useRef(false);
 
   useEffect(() => {
     const onPopState = () => setPath(window.location.pathname);
@@ -926,12 +936,39 @@ function AppRouter() {
     return () => window.removeEventListener("popstate", onPopState);
   }, []);
 
-  useEffect(() => {
-    api.me()
-      .then((payload) => setUser(payload.user))
-      .catch(() => setUser(null))
-      .finally(() => setLoading(false));
+  const checkSession = useCallback(async () => {
+    const check = authLifecycleRef.current.beginSessionCheck();
+    if (!check) return;
+    setAuthStatus("loading");
+    setAuthError("");
+    try {
+      const payload = await api.me();
+      if (
+        !authLifecycleRef.current.completeSessionCheck(
+          check.generation,
+          payload.user,
+        )
+      ) return;
+    } catch (error) {
+      if (
+        !authLifecycleRef.current.completeSessionCheck(
+          check.generation,
+          null,
+          error,
+        )
+      ) return;
+    }
+    const state = authLifecycleRef.current.getState();
+    setUser(state.user);
+    setAuthStatus(state.status);
+    setAuthError(state.error);
   }, []);
+
+  useEffect(() => {
+    if (hasCheckedSessionRef.current) return;
+    hasCheckedSessionRef.current = true;
+    checkSession();
+  }, [checkSession]);
 
   useEffect(() => {
     if (user && (path === "/login" || path === "/register")) {
@@ -942,12 +979,12 @@ function AppRouter() {
   }, [user, path]);
 
   useEffect(() => {
-    if (!loading && !user && KNOWN_ROUTES.has(path)) {
+    if (authStatus === "unauthenticated" && KNOWN_ROUTES.has(path)) {
       window.history.replaceState({}, "", "/login");
       setPath("/login");
       window.scrollTo(0, 0);
     }
-  }, [loading, user, path]);
+  }, [authStatus, path]);
 
   useEffect(() => {
     const mismatch =
@@ -974,15 +1011,18 @@ function AppRouter() {
   }
 
   async function logout() {
+    authLifecycleRef.current.logout();
     try {
       await api.logout();
     } finally {
       setUser(null);
+      setAuthStatus("unauthenticated");
+      setAuthError("");
       navigate("/", true);
     }
   }
 
-  if (loading) {
+  if (authStatus === "loading") {
     return <div className="platform-page"><p>Checking your session…</p></div>;
   }
 
@@ -996,9 +1036,14 @@ function AppRouter() {
         mode={path === "/register" ? "register" : path === "/login" ? "login" : "home"}
         onNavigate={navigate}
         onAuthenticated={(authenticatedUser) => {
+          authLifecycleRef.current.loginSuccess(authenticatedUser);
           setUser(authenticatedUser);
+          setAuthStatus("authenticated");
+          setAuthError("");
           navigate("/dashboard", true);
         }}
+        authError={authError}
+        onRetrySession={checkSession}
       />
     );
   }
@@ -1007,7 +1052,7 @@ function AppRouter() {
     return <NotFound onNavigate={navigate} />;
   }
 
-  if (!user) {
+  if (authStatus !== "authenticated" || !user) {
     return <div className="platform-page"><p>Redirecting to login…</p></div>;
   }
 

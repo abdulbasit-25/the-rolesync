@@ -1172,3 +1172,41 @@ The authenticated dashboard uses real account data:
 - `python -m pytest backend/tests -q`: 17 tests passed.
 - Browser-level login/logout, route refresh, mobile drawer, and role-navigation
   workflows remain unverified.
+
+## 36. RoleSync V5.1 Authentication Loading Fix
+
+### Root cause
+
+The V5 router performed an initial `GET /api/users/me` session check with no
+timeout. The public login page also performed a second session check through
+`Account`. Login success updated the router state, but the older initial
+session request could still complete later and overwrite the newer login
+result. The initial request also had no abort/timeout, so it could remain
+pending indefinitely and leave the route in the "Opening your dashboard"
+state.
+
+### Fix implemented
+
+- Added explicit authentication states: `loading`, `authenticated`, and
+  `unauthenticated`.
+- Added a generation-based auth lifecycle so a stale session check cannot
+  overwrite a newer login.
+- Prevented concurrent session checks.
+- Removed the duplicate session check from the public login/register page.
+- Login and registration now use the user returned by the auth endpoint
+  immediately.
+- Added request timeout handling and HTTP status-aware `ApiError`.
+- Added a retry action for session verification connection failures.
+- Separated dashboard sections so profile, resume, analysis, roadmap, saved
+  job, and application requests load independently.
+
+### Verification
+
+- `npm run build`: passed.
+- `npm test`: 16 tests passed, including timeout, stale-session, concurrent
+  session-check, and expired-session cases.
+- `python -m compileall backend`: passed.
+- `python -m pytest backend/tests -q`: 17 tests passed.
+- `git diff --check`: passed.
+
+Real browser login/logout and live backend cookie behavior remain unverified.
