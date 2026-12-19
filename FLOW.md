@@ -1329,3 +1329,71 @@ The seeder:
 
 Live admin login, MongoDB document inspection, and browser dashboard refresh
 remain unverified because the sandbox could not complete the Atlas connection.
+
+## 39. RoleSync V6 Admin Control Panel
+
+### Root causes addressed
+
+- `/dashboard` and `/admin` previously rendered the same account dashboard.
+- Admin navigation was generic and did not expose distinct management
+  workflows.
+- The admin dashboard used one blocking Promise and did not separate overview,
+  user, job, and application data.
+- No protected endpoints existed for user/recruiter/job/application
+  management, analytics, audit logs, or settings.
+
+### V6 pages
+
+- `/dashboard`: database-backed admin overview.
+- `/admin`: user-management workspace.
+- `/admin/users`: search/filter/sort/paginate users, view details, activate,
+  suspend, or soft-delete accounts.
+- `/admin/recruiters`: recruiter profiles, job/application counts.
+- `/admin/jobs`: search/filter/paginate jobs, view details, moderate or
+  soft-delete listings.
+- `/admin/applications`: search/filter/paginate platform applications.
+- `/admin/analytics`: real role, status, registration, posting, application,
+  and recruiter activity counts.
+- `/admin/audit-logs`: paginated administrative activity.
+- `/admin/settings`: supported maintenance/registration/job-posting settings.
+
+### V6 backend endpoints
+
+- `GET /api/admin/overview`
+- `GET /api/admin/users`
+- `GET /api/admin/users/{user_id}`
+- `DELETE /api/admin/users/{user_id}`
+- `GET /api/admin/recruiters`
+- `GET /api/admin/recruiters/{recruiter_id}`
+- `GET /api/admin/jobs`
+- `GET /api/admin/jobs/{job_id}`
+- `DELETE /api/admin/jobs/{job_id}`
+- `GET /api/admin/applications`
+- `GET /api/admin/analytics`
+- `GET /api/admin/audit-logs`
+- `GET /api/admin/settings`
+- `PUT /api/admin/settings`
+
+Existing status and moderation endpoints remain available.
+
+### Safety policy
+
+- User deletion is soft deletion (`accountStatus: deleted`) and preserves
+  records.
+- Admin accounts cannot delete themselves.
+- The last active administrator cannot be deleted.
+- Job deletion is soft deletion (`status: deleted`) and preserves application
+  history.
+- Audit logs record non-sensitive administrative actions.
+- Password hashes and session data are excluded from admin responses.
+
+### V6 verification
+
+- `npm run build`: passed.
+- `npm test`: 20 tests passed.
+- `python -m compileall backend`: passed.
+- `python -m pytest backend/tests -q`: 23 tests passed.
+- `git diff --check`: passed.
+
+Live MongoDB admin operations and browser workflow remain unverified in the
+sandbox.

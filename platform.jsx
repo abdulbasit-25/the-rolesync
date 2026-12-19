@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { LoaderCircle } from "lucide-react";
 import { api } from "./api";
 import { buildJobPayload, resetJobForm } from "./platform-form";
 import { extractResumeFile } from "./resume";
@@ -9,10 +10,13 @@ function AuthForm({ mode, onSuccess }) {
   const [role, setRole] = useState("job_seeker");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [phase, setPhase] = useState("");
 
   async function submit(event) {
     event.preventDefault();
+    if (busy) return;
     setBusy(true);
+    setPhase("Authenticating your account…");
     setError("");
     const form = new FormData(event.currentTarget);
     const data = Object.fromEntries(form.entries());
@@ -23,6 +27,7 @@ function AuthForm({ mode, onSuccess }) {
         onSuccess(created);
       } else {
         const authenticated = await api.login(data);
+        setPhase("Preparing your dashboard…");
         onSuccess(authenticated);
       }
     } catch (caught) {
@@ -57,7 +62,14 @@ function AuthForm({ mode, onSuccess }) {
         <label>Confirm password<input name="confirm_password" type="password" required /></label>
       )}
       {error && <p role="alert">{error}</p>}
-      <button className="primary" disabled={busy}>{busy ? "Please wait…" : mode === "register" ? "Create account" : "Sign in"}</button>
+      <button className="primary" disabled={busy}>
+        {busy ? (
+          <span className="auth-loader">
+            <LoaderCircle className="spin" />
+            {phase}
+          </span>
+        ) : mode === "register" ? "Create account" : "Sign in"}
+      </button>
     </form>
   );
 }

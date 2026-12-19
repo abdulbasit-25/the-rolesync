@@ -205,3 +205,12 @@ class InterviewAnswerCreate(BaseModel):
     question_id: str
     answer: str = Field(min_length=1, max_length=5000)
 
+
+class AdminSettingsUpdate(BaseModel):
+    maintenance_mode: bool | None = None
+    allow_registration: bool | None = None
+    allow_job_posting: bool | None = None
+
+    class Config:
+        extra = "forbid"
+

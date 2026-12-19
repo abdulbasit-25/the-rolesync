@@ -26,6 +26,7 @@ REQUIRED_COLLECTIONS = (
     "resume_comparisons",
     "job_description_analyses",
     "interview_sessions",
+    "platform_settings",
 )
 
 
@@ -96,8 +97,11 @@ async def connect():
     db = client[settings.mongodb_database]
     await ensure_collections(db)
     await db.users.create_index("email", unique=True)
+    await db.users.create_index([("role", 1), ("accountStatus", 1)])
+    await db.users.create_index("createdAt")
     await ensure_external_job_index(db.jobs)
     await db.jobs.create_index([("recruiterId", 1), ("status", 1)])
+    await db.jobs.create_index([("status", 1), ("createdAt", -1)])
     await ensure_profile_scoped_index(
         db.saved_jobs, OLD_SAVED_JOB_INDEX, SAVED_JOB_INDEX
     )
@@ -127,6 +131,8 @@ async def connect():
         [("profileId", 1), ("createdAt", -1)]
     )
     await db.applications.create_index([("recruiterId", 1), ("status", 1)])
+    await db.applications.create_index([("status", 1), ("appliedAt", -1)])
+    await db.admin_logs.create_index([("createdAt", -1)])
 
 
 async def disconnect():

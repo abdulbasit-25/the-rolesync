@@ -19,6 +19,8 @@ test("role-specific routes enforce exact roles", () => {
   assert.equal(roleMismatch("/admin", "recruiter"), true);
   assert.equal(roleMismatch("/recruiter", "recruiter"), false);
   assert.equal(roleMismatch("/recruiter", "job_seeker"), true);
+  assert.equal(roleMismatch("/admin/users", "admin"), false);
+  assert.equal(roleMismatch("/admin/users", "job_seeker"), true);
 });
 
 test("route names map to application pages", () => {

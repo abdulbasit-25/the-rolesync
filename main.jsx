@@ -1065,7 +1065,11 @@ function AppRouter() {
     <AuthenticatedShell
       user={user}
       page={page}
-      onNavigate={(route) => {
+      onNavigate={(route, path) => {
+        if (path) {
+          navigate(path);
+          return;
+        }
         const routes = {
           dashboard: "/dashboard",
           "career-profiles": "/career-profiles",

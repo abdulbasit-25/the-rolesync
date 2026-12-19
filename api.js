@@ -227,9 +227,66 @@ export const api = {
       method: "PUT",
     }),
   adminDashboard: () => apiRequest("/api/admin/dashboard"),
+  adminOverview: () => apiRequest("/api/admin/overview"),
   adminUsers: () => apiRequest("/api/admin/users"),
+  adminUsersPage: (params = {}) => {
+    const query = new URLSearchParams();
+    Object.entries(params).forEach(([key, value]) => {
+      if (value !== undefined && value !== "") query.set(key, value);
+    });
+    return apiRequest(`/api/admin/users?${query.toString()}`);
+  },
+  adminUserDetail: (userId) =>
+    apiRequest(`/api/admin/users/${encodeURIComponent(userId)}`),
+  adminDeleteUser: (userId) =>
+    apiRequest(`/api/admin/users/${encodeURIComponent(userId)}`, {
+      method: "DELETE",
+    }),
+  adminRecruiters: (params = {}) => {
+    const query = new URLSearchParams();
+    Object.entries(params).forEach(([key, value]) => {
+      if (value !== undefined && value !== "") query.set(key, value);
+    });
+    return apiRequest(`/api/admin/recruiters?${query.toString()}`);
+  },
+  adminRecruiterDetail: (recruiterId) =>
+    apiRequest(`/api/admin/recruiters/${encodeURIComponent(recruiterId)}`),
   adminJobs: () => apiRequest("/api/admin/jobs"),
+  adminJobsPage: (params = {}) => {
+    const query = new URLSearchParams();
+    Object.entries(params).forEach(([key, value]) => {
+      if (value !== undefined && value !== "") query.set(key, value);
+    });
+    return apiRequest(`/api/admin/jobs?${query.toString()}`);
+  },
   adminApplications: () => apiRequest("/api/admin/applications"),
+  adminApplicationsPage: (params = {}) => {
+    const query = new URLSearchParams();
+    Object.entries(params).forEach(([key, value]) => {
+      if (value !== undefined && value !== "") query.set(key, value);
+    });
+    return apiRequest(`/api/admin/applications?${query.toString()}`);
+  },
+  adminJobDetail: (jobId) =>
+    apiRequest(`/api/admin/jobs/${encodeURIComponent(jobId)}`),
+  adminDeleteJob: (jobId) =>
+    apiRequest(`/api/admin/jobs/${encodeURIComponent(jobId)}`, {
+      method: "DELETE",
+    }),
+  adminAnalytics: () => apiRequest("/api/admin/analytics"),
+  adminAuditLogs: (params = {}) => {
+    const query = new URLSearchParams();
+    Object.entries(params).forEach(([key, value]) => {
+      if (value !== undefined && value !== "") query.set(key, value);
+    });
+    return apiRequest(`/api/admin/audit-logs?${query.toString()}`);
+  },
+  adminSettings: () => apiRequest("/api/admin/settings"),
+  adminUpdateSettings: (data) =>
+    apiRequest("/api/admin/settings", {
+      method: "PUT",
+      body: JSON.stringify(data),
+    }),
   adminSetUserStatus: (userId, accountStatus) =>
     apiRequest(`/api/admin/users/${encodeURIComponent(userId)}/status?account_status=${encodeURIComponent(accountStatus)}`, {
       method: "POST",

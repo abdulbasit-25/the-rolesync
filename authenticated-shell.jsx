@@ -13,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 import { api } from "./api";
+import { AdminLayout } from "./admin";
 import {
   CareerIntelligence,
   DashboardOverview,
@@ -61,6 +62,17 @@ export function AuthenticatedShell({
       })
       .finally(() => setLoadingProfiles(false));
   }, [user.role]);
+
+  if (user.role === "admin") {
+    return (
+      <AdminLayout
+        user={user}
+        page={page}
+        onNavigate={(route, path) => onNavigate(route, path)}
+        onLogout={onLogout}
+      />
+    );
+  }
 
   const nav =
     user.role === "job_seeker"

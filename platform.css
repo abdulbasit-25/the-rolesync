@@ -247,6 +247,28 @@
   cursor: not-allowed;
 }
 
+.auth-loader {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.auth-loader svg {
+  width: 18px;
+  height: 18px;
+}
+
+.spin {
+  animation: rolesync-spin .85s linear infinite;
+}
+
+@keyframes rolesync-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 .platform-page button.secondary {
   min-height: 40px;
   padding: 9px 15px;

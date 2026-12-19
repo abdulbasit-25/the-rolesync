@@ -181,6 +181,24 @@ V5 separates the public website from the authenticated application:
 The frontend uses browser History API routing without adding a router
 dependency. Backend authorization remains the source of truth.
 
+## RoleSync V6 — Platform Administrator Control Panel
+
+V6 provides separate admin experiences:
+
+- `/dashboard` is the real database-backed admin overview.
+- `/admin` is the administration workspace.
+- `/admin/users`, `/admin/recruiters`, `/admin/jobs`,
+  `/admin/applications`, `/admin/analytics`, `/admin/audit-logs`, and
+  `/admin/settings` are dedicated management pages.
+
+The admin layout includes a collapsible desktop sidebar and responsive mobile
+drawer. Administrative endpoints remain protected by backend `admin` role
+checks.
+
+User deletion is a safe soft deletion. Job deletion preserves application
+history by changing the job status to `deleted`. Admin actions are recorded
+in `admin_logs`.
+
 ## V5.1 authentication reliability
 
 - Authentication uses explicit `loading`, `authenticated`, and
