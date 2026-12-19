@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+import logging
 from uuid import uuid4
 
 from fastapi import APIRouter, HTTPException, Response, status
@@ -10,6 +11,7 @@ from ..schemas import LoginRequest, RegisterRequest, UserOut
 from ..security import create_session, hash_password, verify_password
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
+logger = logging.getLogger(__name__)
 
 
 def user_out(user) -> UserOut:
@@ -94,16 +96,37 @@ async def register(payload: RegisterRequest, response: Response):
 
 @router.post("/login", response_model=UserOut)
 async def login(payload: LoginRequest, response: Response):
-    user = await db().users.find_one({"email": str(payload.email).lower()})
-    if not user or not verify_password(payload.password, user["passwordHash"]):
+    email = str(payload.email).lower()
+    logger.info("Login request received", extra={"email": email})
+    user = await db().users.find_one({"email": email})
+    logger.info(
+        "User lookup completed",
+        extra={"found": bool(user), "role": user.get("role") if user else None},
+    )
+    password_hash = user.get("passwordHash") if user else None
+    if not user or not password_hash or not verify_password(
+        payload.password, password_hash
+    ):
+        logger.warning("Password verification failed", extra={"email": email})
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid credentials")
+    logger.info("Password verification succeeded", extra={"email": email})
     if user.get("accountStatus") != "active":
+        logger.warning(
+            "Account status rejected",
+            extra={"email": email, "status": user.get("accountStatus")},
+        )
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Account suspended")
+    role = user.get("role")
+    if role not in ("job_seeker", "recruiter", "admin"):
+        logger.warning("Role verification failed", extra={"role": role})
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Account role unavailable")
+    logger.info("Role verification completed", extra={"role": role})
     response.set_cookie(
-        "session", create_session(str(user["_id"]), user["role"]),
+        "session", create_session(str(user["_id"]), role),
         httponly=True, secure=settings.cookie_secure, samesite="lax",
         max_age=settings.session_days * 86400,
     )
+    logger.info("Session cookie created", extra={"role": role})
     return user_out(user)
 
 

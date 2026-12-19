@@ -92,6 +92,21 @@ The V5.2 requested names map to existing collections:
 Set `MONGODB_DATABASE=careermatch` only when intentionally using the legacy
 database. Never copy legacy users into the testing database.
 
+## V5.3 admin authentication
+
+The shared `/dashboard` route is allowed for every authenticated role. Only
+job-seeker feature routes require the `job_seeker` role. Administrators and
+recruiters therefore reach their role dashboard instead of being redirected
+to a repeated "Opening your dashboard…" state.
+
+The admin dashboard uses the authenticated user already established by the
+router and does not run a duplicate session check. Its metrics, users, jobs,
+and applications requests load independently.
+
+The controlled admin seeder repairs incomplete admin documents without
+overwriting an existing password hash or valid account fields. It refuses to
+convert a non-admin account with the configured admin email.
+
 Create the first administrator only through the controlled seed script:
 
 ```text

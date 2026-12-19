@@ -1278,3 +1278,54 @@ Required indexes include:
 - Live MongoDB connection and real registration/login workflow were attempted
   but did not complete in the sandbox; the database remains unverified over
   live Atlas.
+
+## 38. RoleSync V5.3 Admin Authentication Fix
+
+### Exact root cause
+
+The shared `/dashboard` path was included in the job-seeker-only route set.
+The role guard therefore treated an authenticated admin as a job-seeker
+route mismatch and redirected `/dashboard` to `/dashboard` repeatedly.
+The route rendered "Opening your dashboard…" while the effect attempted the
+same redirect. This was a routing bug, not an indefinitely slow request.
+
+The admin dashboard also performed a duplicate `/api/users/me` session check
+inside `Account`, even though the router already validated the session.
+
+### Fix implemented
+
+- Split shared dashboard routing from job-seeker feature routes.
+- Added a testable `roleMismatch()` guard.
+- Allowed `/dashboard` for admin, recruiter, and job-seeker roles.
+- Passed the already-authenticated admin user into `Account`.
+- Disabled duplicate session checks in the authenticated shell.
+- Loaded admin metrics, users, jobs, and applications independently.
+- Added safe admin seeder repair for missing fields.
+- Preserved existing password hashes and valid account fields.
+- Refused to convert a non-admin email to admin.
+- Added login diagnostics and malformed-session subject validation.
+- Added clear handling for missing password hash or role.
+
+### Admin seeder behavior
+
+The seeder:
+
+- normalizes `ADMIN_EMAIL`;
+- creates a complete admin document when no account exists;
+- repairs only missing fields when an admin account exists;
+- preserves an existing password hash;
+- preserves existing `createdAt`;
+- preserves valid account status and email-verification values;
+- verifies the saved document;
+- refuses a non-admin account with the configured email.
+
+### V5.3 verification
+
+- `npm run build`: passed.
+- `npm test`: 20 tests passed.
+- `python -m compileall backend`: passed.
+- `python -m pytest backend/tests -q`: 21 tests passed.
+- `git diff --check`: passed.
+
+Live admin login, MongoDB document inspection, and browser dashboard refresh
+remain unverified because the sandbox could not complete the Atlas connection.

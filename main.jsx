@@ -41,6 +41,11 @@ import { CareerIntelligence } from "./intelligence";
 import { AuthenticatedShell } from "./authenticated-shell";
 import { PublicSite } from "./public-site";
 import { createAuthLifecycle } from "./auth-lifecycle";
+import {
+  ROLE_ROUTES,
+  roleMismatch,
+  routeForPath,
+} from "./route-guard";
 import { extractCareerProfile } from "./career";
 import { createSavedJobsStore, loadSavedJobs } from "./saved-jobs";
 import { extractResumeFile } from "./resume";
@@ -901,7 +906,6 @@ const JOB_SEEKER_ROUTES = new Set([
   "/applications",
   "/interviews",
 ]);
-const ROLE_ROUTES = new Set(["/recruiter", "/admin"]);
 const KNOWN_ROUTES = new Set([
   "/dashboard",
   ...JOB_SEEKER_ROUTES,
@@ -987,12 +991,7 @@ function AppRouter() {
   }, [authStatus, path]);
 
   useEffect(() => {
-    const mismatch =
-      user &&
-      ((JOB_SEEKER_ROUTES.has(path) && user.role !== "job_seeker") ||
-        (ROLE_ROUTES.has(path) &&
-          ((path === "/recruiter" && user.role !== "recruiter") ||
-            (path === "/admin" && user.role !== "admin"))));
+    const mismatch = user && roleMismatch(path, user.role);
     if (mismatch) {
       window.history.replaceState({}, "", "/dashboard");
       setPath("/dashboard");
@@ -1056,37 +1055,11 @@ function AppRouter() {
     return <div className="platform-page"><p>Redirecting to login…</p></div>;
   }
 
-  if (
-    (JOB_SEEKER_ROUTES.has(path) && user.role !== "job_seeker") ||
-    (ROLE_ROUTES.has(path) &&
-      ((path === "/recruiter" && user.role !== "recruiter") ||
-        (path === "/admin" && user.role !== "admin")))
-  ) {
+  if (roleMismatch(path, user.role)) {
     return <div className="platform-page"><p>Opening your dashboard…</p></div>;
   }
 
-  const page =
-    path === "/career-profiles"
-      ? "career-profiles"
-      : path === "/analyzer"
-        ? "analyzer"
-        : path === "/discover"
-          ? "discover"
-          : path === "/job-intelligence"
-            ? "job-intelligence"
-            : path === "/roadmap"
-              ? "roadmap"
-              : path === "/resume-evolution"
-                ? "resume-evolution"
-                : path === "/applications"
-                  ? "applications"
-                  : path === "/interviews"
-                    ? "interviews"
-                    : path === "/recruiter"
-                      ? "recruiter"
-                      : path === "/admin"
-                        ? "admin"
-                        : "dashboard";
+  const page = routeForPath(path);
 
   return (
     <AuthenticatedShell

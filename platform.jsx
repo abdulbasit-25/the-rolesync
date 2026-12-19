@@ -826,21 +826,26 @@ function RoleDashboard({ user, onLogout, onProfileChange }) {
   }
   useEffect(() => {
     if (user.role !== "admin") return;
-    Promise.all([
-      api.adminDashboard(),
-      api.adminUsers(),
-      api.adminJobs(),
-      api.adminApplications(),
-    ]).then(([dashboard, userResult, jobResult, applicationResult]) => {
-      setData(dashboard);
-      setUsers(userResult.users || []);
-      setJobs(jobResult.jobs || []);
-      setApplications(applicationResult.applications || []);
-      setError("");
-    }).catch((caught) => {
-      setData(null);
-      setError(caught.message || "Could not load platform data.");
-    });
+    api.adminDashboard()
+      .then(setData)
+      .catch((caught) =>
+        setError(caught.message || "Could not load platform metrics."),
+      );
+    api.adminUsers()
+      .then((result) => setUsers(result.users || []))
+      .catch((caught) =>
+        setError(caught.message || "Could not load platform users."),
+      );
+    api.adminJobs()
+      .then((result) => setJobs(result.jobs || []))
+      .catch((caught) =>
+        setError(caught.message || "Could not load platform jobs."),
+      );
+    api.adminApplications()
+      .then((result) => setApplications(result.applications || []))
+      .catch((caught) =>
+        setError(caught.message || "Could not load platform applications."),
+      );
   }, [user.role]);
   return (
     <div className="platform-dashboard">
@@ -928,12 +933,13 @@ export function Account({
   initialMode = "login",
   onLogout,
   skipSessionCheck = false,
+  initialUser = null,
   sessionError = "",
   onRetrySession,
 }) {
   const [mode, setMode] = useState(initialMode);
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [user, setUser] = useState(initialUser);
+  const [loading, setLoading] = useState(!skipSessionCheck && !initialUser);
   const refresh = async () => {
     try {
       const payload = await api.me();
@@ -949,10 +955,11 @@ export function Account({
   useEffect(() => {
     if (skipSessionCheck) {
       setLoading(false);
+      setUser(initialUser);
       return;
     }
     refresh();
-  }, [skipSessionCheck]);
+  }, [skipSessionCheck, initialUser]);
   async function logout() {
     await api.logout();
     setUser(null);

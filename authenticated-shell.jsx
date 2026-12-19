@@ -137,6 +137,8 @@ export function AuthenticatedShell({
         onUser={() => {}}
         onLogout={onLogout}
         initialMode="login"
+        initialUser={user}
+        skipSessionCheck
       />
     );
   }

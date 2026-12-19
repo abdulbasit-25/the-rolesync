@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+import logging
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -7,6 +8,7 @@ from ..database import db
 from ..dependencies import require_role
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
+logger = logging.getLogger(__name__)
 
 
 async def audit(admin, action, target_type, target_id, details):
@@ -20,6 +22,7 @@ async def audit(admin, action, target_type, target_id, details):
 
 @router.get("/dashboard")
 async def dashboard(admin=Depends(require_role("admin"))):
+    logger.info("Admin dashboard request received", extra={"admin_id": admin["_id"]})
     d = db()
     return {
         "users": await d.users.count_documents({"role": "job_seeker"}),
@@ -46,6 +49,7 @@ async def set_user_status(user_id: str, account_status: str,
 
 @router.get("/users")
 async def users(limit: int = 100, admin=Depends(require_role("admin"))):
+    logger.info("Admin users request received", extra={"admin_id": admin["_id"]})
     cursor = db().users.find(
         {"role": {"$ne": "admin"}},
         {"passwordHash": 0},
@@ -65,6 +69,7 @@ async def users(limit: int = 100, admin=Depends(require_role("admin"))):
 
 @router.get("/jobs")
 async def jobs(limit: int = 100, admin=Depends(require_role("admin"))):
+    logger.info("Admin jobs request received", extra={"admin_id": admin["_id"]})
     cursor = db().jobs.find().sort("createdAt", -1).limit(limit)
     public_jobs = []
     async for item in cursor:
@@ -82,6 +87,10 @@ async def jobs(limit: int = 100, admin=Depends(require_role("admin"))):
 
 @router.get("/applications")
 async def applications(limit: int = 100, admin=Depends(require_role("admin"))):
+    logger.info(
+        "Admin applications request received",
+        extra={"admin_id": admin["_id"]},
+    )
     d = db()
     cursor = d.applications.find().sort("appliedAt", -1).limit(limit)
     public_applications = []
