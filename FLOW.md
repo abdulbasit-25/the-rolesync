@@ -1119,3 +1119,56 @@ Existing `applications` records now support `applicationSource`,
 - Application analytics are descriptive and include a small-sample warning.
 - The V4 UI is integrated in the authenticated account workspace, but browser
   end-to-end interaction was not executed.
+
+## 35. RoleSync V5 Navigation and User Flow
+
+### Public experience
+
+- `/` renders the product landing page.
+- `/login` and `/register` render the authentication experience.
+- The public navbar contains only Home and Login.
+- An authenticated visitor sees Dashboard instead of Login.
+- The primary landing CTA goes to registration.
+
+### Authenticated application
+
+- `/dashboard` is the first authenticated screen.
+- Job seekers receive candidate navigation:
+  Dashboard, Career Profiles, Resume Analyzer, Job Discovery,
+  Job Intelligence, Career Roadmap, Resume Evolution, Applications,
+  and Interview Preparation.
+- Recruiters receive Dashboard and Recruiter Tools.
+- Administrators receive Dashboard and Admin Tools.
+- Desktop uses a sidebar; mobile uses a collapsible drawer.
+- The header shows the current page and active career profile selector.
+
+### Routing and authentication
+
+- Browser History API routing is implemented in `main.jsx`.
+- Authentication is checked through `GET /api/users/me`.
+- Protected routes redirect unauthenticated users to `/login`.
+- Role mismatch redirects to `/dashboard`.
+- Successful login and registration redirect to `/dashboard`.
+- Logout calls `POST /api/auth/logout`, clears account state, and redirects to `/`.
+- Unknown routes render a not-found page.
+
+### Dashboard
+
+The authenticated dashboard uses real account data:
+
+- active profile;
+- active resume version;
+- latest saved analysis;
+- roadmap milestone progress;
+- saved job count;
+- application count;
+- empty-state calls to action.
+
+### V5 verification
+
+- `npm test`: 11 frontend tests passed.
+- `npm run build`: production build passed.
+- `python -m compileall backend`: passed.
+- `python -m pytest backend/tests -q`: 17 tests passed.
+- Browser-level login/logout, route refresh, mobile drawer, and role-navigation
+  workflows remain unverified.

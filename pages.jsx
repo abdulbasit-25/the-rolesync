@@ -494,8 +494,8 @@ export function Home({ start, demo, account }) {
             <span className="brand-kicker">
               <Sparkles /> Career technology platform
             </span>
-            <h1>The RoleSync</h1>
-            <p className="hero-tagline">Find your fit. Build your future.</p>
+            <h1>Your Career. Your Next Move.</h1>
+            <p className="hero-tagline">RoleSync career intelligence</p>
             <p className="hero-rotator">
               Built for{" "}
               <Typewriter
@@ -508,17 +508,17 @@ export function Home({ start, demo, account }) {
               />
             </p>
             <p>
-              Analyze your résumé, compare it with job requirements, discover
-              relevant openings and keep your applications organized.
+              Discover opportunities, understand your skill gaps, build
+              personalized career roadmaps, and prepare for the roles you want.
             </p>
             <div className="hero-actions">
               <button className="primary" onClick={start}>
                 <ScanLine />
-                Analyze my résumé
+                Get Started
               </button>
               <button className="secondary" onClick={demo}>
                 <FileInput />
-                Try the sample
+                Explore RoleSync
               </button>
               <button className="ghost" onClick={goToProject}>
                 Project details
@@ -768,7 +768,7 @@ export function Home({ start, demo, account }) {
         </div>
         <button className="primary" onClick={start}>
           <ScanLine />
-          Open The RoleSync
+          Get Started
         </button>
       </Reveal>
 

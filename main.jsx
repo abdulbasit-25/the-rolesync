@@ -26,7 +26,14 @@ import "./style.css";
 import "./home.css";
 import { Home, Dashboard } from "./pages";
 import { DiscoverJobs } from "./discover";
-import { Account } from "./platform";
+import {
+  Account,
+  CareerProfileWorkspace,
+  JobSeekerTools,
+} from "./platform";
+import { CareerIntelligence } from "./intelligence";
+import { AuthenticatedShell } from "./authenticated-shell";
+import { PublicSite } from "./public-site";
 import { extractCareerProfile } from "./career";
 import { createSavedJobsStore, loadSavedJobs } from "./saved-jobs";
 import { extractResumeFile } from "./resume";
@@ -57,12 +64,16 @@ const count = (s) => (s.trim() ? s.trim().split(/\s+/).length : 0);
 const worker = new Worker(new URL("./worker.js", import.meta.url), {
   type: "module",
 });
-function App() {
+export function App({
+  initialTab = "Home",
+  embedded = false,
+  onNavigate,
+}) {
   const [cv, setCV] = useState(""),
     [jd, setJD] = useState(""),
     [name, fileName] = useState(""),
     [paste, mode] = useState(false),
-    [tab, go] = useState("Home"),
+    [tab, go] = useState(initialTab),
     [busy, wait] = useState(""),
     [error, err] = useState(""),
     [result, report] = useState(null),
@@ -83,6 +94,9 @@ function App() {
     setToast(message);
     toastTimer.current = setTimeout(() => setToast(""), 2600);
   }
+  useEffect(() => {
+    go(initialTab);
+  }, [initialTab]);
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
     onScroll();
@@ -228,6 +242,10 @@ function App() {
   }
   function change(t) {
     if (busy) return;
+    if (onNavigate) {
+      onNavigate(t);
+      return;
+    }
     if (accountLoading) return;
     if (
       ["Analyzer", "Discover Jobs", "Dashboard"].includes(t) &&
@@ -364,7 +382,7 @@ function App() {
   }
   return (
     <>
-      <header className={scrolled ? "scrolled" : ""}>
+      {!embedded && <header className={scrolled ? "scrolled" : ""}>
         <div className="bar">
           <button className="brand" onClick={() => change("Home")}>
             <span className="brand-mark">RS</span>
@@ -400,7 +418,7 @@ function App() {
             </button>
           </div>
         </div>
-      </header>
+      </header>}
       <main
         key={tab}
         className={"page-enter " + (tab === "Home" ? "landing" : "")}
@@ -648,6 +666,34 @@ function App() {
               change("Result");
             }}
           />
+        ) : tab === "Career Profiles" ? (
+          <CareerProfileWorkspace
+            onProfileChange={setActiveProfileId}
+          />
+        ) : tab === "Applications" ? (
+          <JobSeekerTools
+            onProfileChange={setActiveProfileId}
+          />
+        ) : tab === "Job Intelligence" ? (
+          <CareerIntelligence
+            profileId={activeProfileId}
+            initialTab="Job Intelligence"
+          />
+        ) : tab === "Career Roadmap" ? (
+          <CareerIntelligence
+            profileId={activeProfileId}
+            initialTab="Roadmap"
+          />
+        ) : tab === "Resume Evolution" ? (
+          <CareerIntelligence
+            profileId={activeProfileId}
+            initialTab="Resume Evolution"
+          />
+        ) : tab === "Interview Preparation" ? (
+          <CareerIntelligence
+            profileId={activeProfileId}
+            initialTab="Interview"
+          />
         ) : tab === "Account" ? (
           <Account
             onUser={(user) => setAccount(user)}
@@ -775,7 +821,7 @@ function App() {
           </>
         )}
       </main>
-      {tab !== "Home" && (
+      {!embedded && tab !== "Home" && (
         <footer className="app-footer">
           <b>The RoleSync</b>
           <span>
@@ -836,4 +882,191 @@ function App() {
     </>
   );
 }
-createRoot(document.getElementById("root")).render(<App />);
+const PUBLIC_ROUTES = new Set(["/", "/login", "/register"]);
+const JOB_SEEKER_ROUTES = new Set([
+  "/dashboard",
+  "/career-profiles",
+  "/analyzer",
+  "/discover",
+  "/job-intelligence",
+  "/roadmap",
+  "/resume-evolution",
+  "/applications",
+  "/interviews",
+]);
+const ROLE_ROUTES = new Set(["/recruiter", "/admin"]);
+const KNOWN_ROUTES = new Set([
+  "/dashboard",
+  ...JOB_SEEKER_ROUTES,
+  ...ROLE_ROUTES,
+]);
+
+function NotFound({ onNavigate }) {
+  return (
+    <div className="platform-page">
+      <section className="platform-panel">
+        <h1>Page not found</h1>
+        <p>The requested RoleSync page does not exist.</p>
+        <button className="primary" onClick={() => onNavigate("/")}>
+          Return home
+        </button>
+      </section>
+    </div>
+  );
+}
+
+function AppRouter() {
+  const [path, setPath] = useState(window.location.pathname);
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const onPopState = () => setPath(window.location.pathname);
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+
+  useEffect(() => {
+    api.me()
+      .then((payload) => setUser(payload.user))
+      .catch(() => setUser(null))
+      .finally(() => setLoading(false));
+  }, []);
+
+  useEffect(() => {
+    if (user && (path === "/login" || path === "/register")) {
+      window.history.replaceState({}, "", "/dashboard");
+      setPath("/dashboard");
+      window.scrollTo(0, 0);
+    }
+  }, [user, path]);
+
+  useEffect(() => {
+    if (!loading && !user && KNOWN_ROUTES.has(path)) {
+      window.history.replaceState({}, "", "/login");
+      setPath("/login");
+      window.scrollTo(0, 0);
+    }
+  }, [loading, user, path]);
+
+  useEffect(() => {
+    const mismatch =
+      user &&
+      ((JOB_SEEKER_ROUTES.has(path) && user.role !== "job_seeker") ||
+        (ROLE_ROUTES.has(path) &&
+          ((path === "/recruiter" && user.role !== "recruiter") ||
+            (path === "/admin" && user.role !== "admin"))));
+    if (mismatch) {
+      window.history.replaceState({}, "", "/dashboard");
+      setPath("/dashboard");
+      window.scrollTo(0, 0);
+    }
+  }, [user, path]);
+
+  function navigate(next, replace = false) {
+    if (replace) {
+      window.history.replaceState({}, "", next);
+    } else {
+      window.history.pushState({}, "", next);
+    }
+    setPath(next);
+    window.scrollTo(0, 0);
+  }
+
+  async function logout() {
+    try {
+      await api.logout();
+    } finally {
+      setUser(null);
+      navigate("/", true);
+    }
+  }
+
+  if (loading) {
+    return <div className="platform-page"><p>Checking your session…</p></div>;
+  }
+
+  if (PUBLIC_ROUTES.has(path)) {
+    if (user && (path === "/login" || path === "/register")) {
+      return <div className="platform-page"><p>Opening your dashboard…</p></div>;
+    }
+    return (
+      <PublicSite
+        user={user}
+        mode={path === "/register" ? "register" : path === "/login" ? "login" : "home"}
+        onNavigate={navigate}
+        onAuthenticated={(authenticatedUser) => {
+          setUser(authenticatedUser);
+          navigate("/dashboard", true);
+        }}
+      />
+    );
+  }
+
+  if (!KNOWN_ROUTES.has(path)) {
+    return <NotFound onNavigate={navigate} />;
+  }
+
+  if (!user) {
+    return <div className="platform-page"><p>Redirecting to login…</p></div>;
+  }
+
+  if (
+    (JOB_SEEKER_ROUTES.has(path) && user.role !== "job_seeker") ||
+    (ROLE_ROUTES.has(path) &&
+      ((path === "/recruiter" && user.role !== "recruiter") ||
+        (path === "/admin" && user.role !== "admin")))
+  ) {
+    return <div className="platform-page"><p>Opening your dashboard…</p></div>;
+  }
+
+  const page =
+    path === "/career-profiles"
+      ? "career-profiles"
+      : path === "/analyzer"
+        ? "analyzer"
+        : path === "/discover"
+          ? "discover"
+          : path === "/job-intelligence"
+            ? "job-intelligence"
+            : path === "/roadmap"
+              ? "roadmap"
+              : path === "/resume-evolution"
+                ? "resume-evolution"
+                : path === "/applications"
+                  ? "applications"
+                  : path === "/interviews"
+                    ? "interviews"
+                    : path === "/recruiter"
+                      ? "recruiter"
+                      : path === "/admin"
+                        ? "admin"
+                        : "dashboard";
+
+  return (
+    <AuthenticatedShell
+      user={user}
+      page={page}
+      onNavigate={(route) => {
+        const routes = {
+          dashboard: "/dashboard",
+          "career-profiles": "/career-profiles",
+          analyzer: "/analyzer",
+          discover: "/discover",
+          "job-intelligence": "/job-intelligence",
+          roadmap: "/roadmap",
+          "resume-evolution": "/resume-evolution",
+          applications: "/applications",
+          interviews: "/interviews",
+          recruiter: "/recruiter",
+          admin: "/admin",
+        };
+        navigate(routes[route] || "/dashboard");
+      }}
+      onLogout={logout}
+      AppComponent={App}
+    />
+  );
+}
+
+createRoot(document.getElementById("root")).render(<AppRouter />);

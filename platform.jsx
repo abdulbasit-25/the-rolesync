@@ -318,7 +318,7 @@ function namesMatch(a, b) {
   return normalize(a) === normalize(b);
 }
 
-function CareerProfileWorkspace({ onProfileChange }) {
+export function CareerProfileWorkspace({ onProfileChange }) {
   const [profiles, setProfiles] = useState([]);
   const [selectedId, setSelectedId] = useState("");
   const [form, setForm] = useState(emptyProfileForm);
@@ -639,7 +639,7 @@ function CareerProfileWorkspace({ onProfileChange }) {
   );
 }
 
-function JobSeekerTools({ onProfileChange }) {
+export function JobSeekerTools({ onProfileChange }) {
   const [jobs, setJobs] = useState([]);
   const [applications, setApplications] = useState([]);
   const [selectedJobId, setSelectedJobId] = useState("");
@@ -925,6 +925,7 @@ export function Account({
   onAuthenticated,
   onProfileChange,
   initialMode = "login",
+  onLogout,
 }) {
   const [mode, setMode] = useState(initialMode);
   const [user, setUser] = useState(null);
@@ -947,6 +948,7 @@ export function Account({
     await api.logout();
     setUser(null);
     onUser?.(null);
+    onLogout?.();
   }
   if (loading) return <div className="platform-page"><p>Checking session…</p></div>;
   if (user) return <div className="platform-page"><RoleDashboard user={user} onLogout={logout} onProfileChange={onProfileChange} /></div>;

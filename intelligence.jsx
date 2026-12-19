@@ -14,8 +14,120 @@ function ErrorState({ error }) {
   return error ? <p className="platform-error" role="alert">{error}</p> : null;
 }
 
-export function CareerIntelligence({ profileId }) {
-  const [tab, setTab] = useState("Gap Analysis");
+export function DashboardOverview({ profileId, onNavigate }) {
+  const [profile, setProfile] = useState(null);
+  const [versions, setVersions] = useState([]);
+  const [analyses, setAnalyses] = useState([]);
+  const [roadmaps, setRoadmaps] = useState([]);
+  const [savedJobs, setSavedJobs] = useState([]);
+  const [analytics, setAnalytics] = useState(null);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!profileId) {
+      setProfile(null);
+      setVersions([]);
+      setAnalyses([]);
+      setRoadmaps([]);
+      setSavedJobs([]);
+      setAnalytics(null);
+      return;
+    }
+    Promise.all([
+      api.careerProfiles(),
+      api.resumeVersions(profileId),
+      api.analyses(profileId),
+      api.roadmaps(profileId),
+      api.savedJobsForProfile(profileId),
+      api.applicationAnalytics(profileId),
+    ])
+      .then(([profileResult, versionResult, analysisResult, roadmapResult, savedResult, analyticsResult]) => {
+        setProfile(
+          (profileResult.profiles || []).find((item) => item.id === profileId) ||
+            null,
+        );
+        setVersions(versionResult.versions || []);
+        setAnalyses(analysisResult.analyses || []);
+        setRoadmaps(roadmapResult.roadmaps || []);
+        setSavedJobs(savedResult.jobs || []);
+        setAnalytics(analyticsResult);
+      })
+      .catch((caught) =>
+        setError(caught.message || "Could not load dashboard data."),
+      );
+  }, [profileId]);
+
+  const activeResume = versions.find((version) => version.isActive);
+  const latestAnalysis = analyses[0];
+  const completedMilestones = roadmaps.reduce(
+    (sum, roadmap) =>
+      sum +
+      roadmap.milestones.filter((milestone) => milestone.completed).length,
+    0,
+  );
+  const totalMilestones = roadmaps.reduce(
+    (sum, roadmap) => sum + roadmap.milestones.length,
+    0,
+  );
+
+  return (
+    <div className="dashboard-overview">
+      <section className="platform-panel">
+        <span className="page-label">Career dashboard</span>
+        <h1>{profile ? `Welcome back, ${profile.name}` : "Welcome to RoleSync"}</h1>
+        <p>{profile ? profile.headline || "Your career workspace is ready." : "Create a career profile to begin."}</p>
+        {error && <p className="platform-error" role="alert">{error}</p>}
+      </section>
+      <section className="platform-panel">
+        <h2>Active career profile</h2>
+        {profile ? (
+          <div><b>{profile.name}</b><p>{profile.headline || "No professional headline yet."}</p></div>
+        ) : (
+          <div><p>No career profile selected.</p><button className="primary" onClick={() => onNavigate("career-profiles")}>Create career profile</button></div>
+        )}
+      </section>
+      <section className="platform-panel">
+        <h2>Current resume</h2>
+        {activeResume ? (
+          <div><b>{activeResume.fileName}</b><p>{new Date(activeResume.createdAt).toLocaleDateString()}</p></div>
+        ) : (
+          <div><p>No resume uploaded yet.</p><button className="primary" onClick={() => onNavigate("career-profiles")}>Upload resume</button></div>
+        )}
+      </section>
+      <section className="platform-panel">
+        <h2>Latest compatibility analysis</h2>
+        {latestAnalysis ? (
+          <div><b>{latestAnalysis.jobTitle}</b><p>{latestAnalysis.compatibilityScore}% compatibility · {new Date(latestAnalysis.createdAt).toLocaleDateString()}</p></div>
+        ) : (
+          <div><p>No analysis saved yet.</p><button className="primary" onClick={() => onNavigate("analyzer")}>Analyze a job</button></div>
+        )}
+      </section>
+      <section className="platform-panel">
+        <h2>Roadmap progress</h2>
+        {totalMilestones ? (
+          <p>{completedMilestones} of {totalMilestones} milestones completed.</p>
+        ) : (
+          <div><p>No career roadmap created.</p><button className="primary" onClick={() => onNavigate("roadmap")}>Create career roadmap</button></div>
+        )}
+      </section>
+      <section className="platform-panel">
+        <h2>Recent activity</h2>
+        <p>{analyses.length} saved analysis report(s).</p>
+        <p>{savedJobs.length} saved job(s).</p>
+        <p>{analytics ? `${analytics.total} application(s)` : "No application data."}</p>
+        {!savedJobs.length && (
+          <button className="secondary" onClick={() => onNavigate("discover")}>Explore jobs</button>
+        )}
+      </section>
+    </div>
+  );
+}
+
+export function CareerIntelligence({
+  profileId,
+  initialTab = "Gap Analysis",
+}) {
+  const [tab, setTab] = useState(initialTab);
   const [versions, setVersions] = useState([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -74,6 +186,10 @@ export function CareerIntelligence({ profileId }) {
       })
       .catch((caught) => setError(caught.message || "Could not load career intelligence."));
   }, [profileId]);
+
+  useEffect(() => {
+    setTab(initialTab);
+  }, [initialTab]);
 
   function update(form, setForm, event) {
     setForm({ ...form, [event.target.name]: event.target.value });

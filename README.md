@@ -109,6 +109,27 @@ Career-intelligence endpoints are mounted under
 - `GET /interviews/{session_id}`
 - `POST /interviews/{session_id}/answers`
 
+## RoleSync V5 — Navigation and User Flow
+
+V5 separates the public website from the authenticated application:
+
+- Public routes: `/`, `/login`, `/register`.
+- Protected routes: `/dashboard`, `/career-profiles`, `/analyzer`, `/discover`,
+  `/job-intelligence`, `/roadmap`, `/resume-evolution`, `/applications`,
+  `/interviews`, `/recruiter`, and `/admin`.
+- Public navigation contains only Home and Login (or Dashboard for a
+  signed-in visitor).
+- Authenticated job seekers receive a desktop sidebar/mobile drawer with
+  candidate features.
+- Recruiters and administrators receive role-specific navigation.
+- Successful login/registration redirects to `/dashboard`.
+- Logout clears account state and redirects to `/`.
+- Protected routes check the HTTP-only session and redirect unauthenticated
+  users to `/login`.
+
+The frontend uses browser History API routing without adding a router
+dependency. Backend authorization remains the source of truth.
+
 The current API documentation supplied with the project only documents `keywords` and `location`. The RoleSync does not invent unsupported Jooble parameters.
 
 ## Production build and tests
