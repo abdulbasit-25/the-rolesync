@@ -17,8 +17,10 @@ import {
   X,
 } from "lucide-react";
 import { api } from "./api";
+import { formatLabel } from "./format-label";
 import { CareerIntelligence } from "./intelligence";
 import { CareerProfileWorkspace, JobSeekerTools } from "./platform";
+import { rankJobs } from "./ranking";
 import "./role-workspaces.css";
 
 const RECRUITER_NAV = [
@@ -215,7 +217,7 @@ function RecruiterDashboard({ onNavigate }) {
                   <b>{job.title}</b>
                   <span>{job.location || "Location not set"}</span>
                 </div>
-                <span className={`role-badge ${job.status}`}>{job.status}</span>
+                <span className={`role-badge ${job.status}`}>{formatLabel(job.status)}</span>
               </div>
             ))
           ) : (
@@ -227,7 +229,7 @@ function RecruiterDashboard({ onNavigate }) {
           {Object.entries(data.applicationStatusCounts || {}).map(
             ([key, count]) => (
               <div className="role-list-row" key={key}>
-                <b>{key.replaceAll("_", " ")}</b>
+                <b>{formatLabel(key)}</b>
                 <span>{count}</span>
               </div>
             ),
@@ -244,7 +246,7 @@ function RecruiterDashboard({ onNavigate }) {
                 <b>{application.applicant?.name || "Candidate"}</b>
                 <span>{application.applicant?.email || ""}</span>
               </div>
-              <span>{application.status}</span>
+              <span>{formatLabel(application.status)}</span>
             </div>
           ))}
           {!data.recentApplications?.length && (
@@ -572,7 +574,7 @@ function RecruiterJobs({ page, onNavigate }) {
                 {job.location} · {job.applicationCount || 0} applicants
               </span>
             </div>
-            <span className={`role-badge ${job.status}`}>{job.status}</span>
+            <span className={`role-badge ${job.status}`}>{formatLabel(job.status)}</span>
             <div className="role-row-actions">
               <button
                 onClick={() =>
@@ -610,7 +612,7 @@ function RecruiterJobs({ page, onNavigate }) {
   );
 }
 
-function RecruiterApplicants({ jobId = "" }) {
+function RecruiterApplicants({ jobId = "", onNavigate }) {
   const [applications, setApplications] = useState([]);
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
@@ -687,7 +689,7 @@ function RecruiterApplicants({ jobId = "" }) {
             </div>
             <p>{application.job?.title || "Job"}</p>
             <span className={`role-badge ${application.status}`}>
-              {application.status}
+              {formatLabel(application.status)}
             </span>
             <select
               value={application.status}
@@ -701,12 +703,161 @@ function RecruiterApplicants({ jobId = "" }) {
               <option value="hired">Hired</option>
               <option value="rejected">Rejected</option>
             </select>
+            <button
+              className="role-link"
+              onClick={() =>
+                onNavigate(
+                  "applicant-detail",
+                  `/recruiter/applications/${application.id}`,
+                )
+              }
+            >
+              View candidate details
+            </button>
           </article>
         ))}
       </div>
       {!visible.length && (
         <p className="role-empty">No applicants match these filters.</p>
       )}
+    </div>
+  );
+}
+
+function RecruiterApplicantDetail({ applicationId, onNavigate }) {
+  const [detail, setDetail] = useState(null);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
+
+  async function load() {
+    setLoading(true);
+    setError("");
+    try {
+      setDetail(await api.recruiterApplicationDetail(applicationId));
+    } catch (caught) {
+      setError(caught.message || "Could not load applicant details.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    load();
+  }, [applicationId]);
+
+  async function updateStatus(status) {
+    try {
+      await api.recruiterUpdateApplication(applicationId, status);
+      await load();
+    } catch (caught) {
+      setError(caught.message || "Could not update application status.");
+    }
+  }
+
+  if (loading) return <Loading />;
+  if (error) return <ErrorState error={error} retry={load} />;
+  if (!detail) return <p className="role-empty">Applicant not found.</p>;
+
+  const application = detail.application || {};
+  const profile = detail.profile || {};
+  const history = detail.statusHistory || [];
+  const resume = detail.resume;
+
+  return (
+    <div className="role-page">
+      <section className="role-page-head">
+        <div>
+          <span>Applicant details</span>
+          <h2>{detail.applicant?.name || "Candidate"}</h2>
+          <p>{detail.applicant?.email || ""}</p>
+        </div>
+        <button className="role-primary" onClick={() => onNavigate("applicants")}>
+          Back to applicants
+        </button>
+      </section>
+      <section className="role-detail-grid">
+        <div className="role-panel">
+          <h3>Application</h3>
+          <dl className="role-detail-list">
+            <div><dt>Job</dt><dd>{detail.job?.title || "Job"}</dd></div>
+            <div><dt>Company</dt><dd>{detail.job?.company || "Not provided"}</dd></div>
+            <div><dt>Applied</dt><dd>{application.appliedAt ? new Date(application.appliedAt).toLocaleString() : "Not recorded"}</dd></div>
+            <div><dt>Compatibility</dt><dd>{application.compatibilityScore ?? "Not analyzed"}</dd></div>
+            <div><dt>Resume version</dt><dd>{application.resumeVersionId || "Not selected"}</dd></div>
+          </dl>
+          <label className="role-detail-control">
+            Application status
+            <select
+              value={application.status || "applied"}
+              onChange={(event) => updateStatus(event.target.value)}
+            >
+              {[
+                "applied",
+                "under_review",
+                "shortlisted",
+                "interview",
+                "offered",
+                "hired",
+                "rejected",
+                "withdrawn",
+              ].map((status) => (
+                <option key={status} value={status}>{formatLabel(status)}</option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <div className="role-panel">
+          <h3>Career profile</h3>
+          <p>{profile.headline || profile.bio || "No professional summary provided."}</p>
+          <b>Skills</b>
+          <div className="role-chip-list">
+            {(profile.skills || []).map((skill) => (
+              <span className="role-chip" key={skill}>{skill}</span>
+            ))}
+          </div>
+          {!profile.skills?.length && <p className="role-empty">No skills recorded.</p>}
+          <b>Experience</b>
+          {(profile.experience || []).map((item, index) => (
+            <p key={index}>{typeof item === "string" ? item : JSON.stringify(item)}</p>
+          ))}
+          {!profile.experience?.length && <p className="role-empty">No experience recorded.</p>}
+          <b>Education</b>
+          {(profile.education || []).map((item, index) => (
+            <p key={index}>{typeof item === "string" ? item : JSON.stringify(item)}</p>
+          ))}
+          {!profile.education?.length && <p className="role-empty">No education recorded.</p>}
+        </div>
+        <div className="role-panel">
+          <h3>Submitted resume</h3>
+          {resume ? (
+            <>
+              <b>{resume.fileName || resume.versionLabel || "Resume"}</b>
+              <p>{resume.extractedText || "No extracted text is available."}</p>
+            </>
+          ) : (
+            <p className="role-empty">No resume was submitted with this application.</p>
+          )}
+        </div>
+        <div className="role-panel">
+          <h3>Status history</h3>
+          {history.map((item, index) => (
+            <div className="role-list-row" key={`${item.changedAt}-${index}`}>
+              <div>
+                <b>{formatLabel(item.status || item.newStatus || "Status changed")}</b>
+                <span>
+                  {item.changedAt ? new Date(item.changedAt).toLocaleString() : "Time not recorded"}
+                  {item.changedByName ? ` · ${item.changedByName}` : ""}
+                </span>
+                {item.note && <span>{item.note}</span>}
+              </div>
+              {item.previousStatus && (
+                <span>From {formatLabel(item.previousStatus)}</span>
+              )}
+            </div>
+          ))}
+          {!history.length && <p className="role-empty">No status history recorded.</p>}
+        </div>
+      </section>
     </div>
   );
 }
@@ -1056,7 +1207,7 @@ function AccountSettings({ user, onLogout }) {
         <div className="role-list-row">
           <div>
             <b>Role</b>
-            <span>{user.role.replace("_", " ")}</span>
+            <span>{formatLabel(user.role)}</span>
           </div>
         </div>
         <div className="role-list-row">
@@ -1077,13 +1228,28 @@ export function RecruiterWorkspace({ user, page, onNavigate, onLogout }) {
   const jobApplicantsMatch = window.location.pathname.match(
     /^\/recruiter\/jobs\/([^/]+)\/applicants$/,
   );
+  const applicationDetailMatch = window.location.pathname.match(
+    /^\/recruiter\/applications\/([^/]+)$/,
+  );
   let content;
   if (page === "dashboard")
     content = <RecruiterDashboard onNavigate={onNavigate} />;
   else if (["jobs", "jobs-new", "jobs-edit"].includes(page))
     content = <RecruiterJobs page={page} onNavigate={onNavigate} />;
   else if (page === "applicants")
-    content = <RecruiterApplicants jobId={jobApplicantsMatch?.[1] || ""} />;
+    content = (
+      <RecruiterApplicants
+        jobId={jobApplicantsMatch?.[1] || ""}
+        onNavigate={onNavigate}
+      />
+    );
+  else if (page === "applicant-detail")
+    content = (
+      <RecruiterApplicantDetail
+        applicationId={applicationDetailMatch?.[1] || ""}
+        onNavigate={onNavigate}
+      />
+    );
   else if (page === "interviews") content = <RecruiterInterviews />;
   else if (page === "company") content = <RecruiterCompany />;
   else if (page === "analytics") content = <RecruiterAnalytics />;
@@ -1095,7 +1261,7 @@ export function RecruiterWorkspace({ user, page, onNavigate, onLogout }) {
     <WorkspaceLayout
       user={user}
       role="recruiter"
-      page={page}
+      page={page === "applicant-detail" ? "applicants" : page}
       onNavigate={onNavigate}
       onLogout={onLogout}
     >
@@ -1140,7 +1306,7 @@ function CandidateDashboard({ onNavigate }) {
           {(data.recentApplications || []).map((item) => (
             <div className="role-list-row" key={item.id}>
               <b>{item.jobId}</b>
-              <span>{item.status}</span>
+              <span>{formatLabel(item.status)}</span>
             </div>
           ))}
         </div>
@@ -1221,6 +1387,180 @@ function CandidateNotifications() {
   );
 }
 
+function CandidateJobDetail({ jobId, onNavigate }) {
+  const [job, setJob] = useState(null);
+  const [profile, setProfile] = useState(null);
+  const [profileId, setProfileId] = useState("");
+  const [coverLetter, setCoverLetter] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [applied, setApplied] = useState(false);
+
+  async function load() {
+    setLoading(true);
+    setError("");
+    try {
+      const [jobResult, profileResult] = await Promise.all([
+        api.jobDetail(jobId),
+        api.careerProfiles(),
+      ]);
+      const firstProfile = profileResult.profiles?.[0] || null;
+      setJob(jobResult);
+      setProfile(firstProfile);
+      setProfileId(firstProfile?.id || "");
+    } catch (caught) {
+      setError(caught.message || "Could not load job details.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    load();
+  }, [jobId]);
+
+  const rankingProfile = useMemo(() => {
+    const experienceText = (profile?.experience || [])
+      .map((item) =>
+        typeof item === "string" ? item : JSON.stringify(item),
+      )
+      .join(" ");
+    const yearMatch = experienceText.match(/(\d+(?:\.\d+)?)\s*(?:\+)?\s*(?:years?|yrs?)\b/i);
+    return {
+      technicalSkills: profile?.skills || [],
+      demonstratedSkills: profile?.skills || [],
+      rawText: [
+        profile?.headline,
+        profile?.skills?.join(" "),
+        experienceText,
+        (profile?.education || []).map((item) => JSON.stringify(item)).join(" "),
+        (profile?.projects || []).map((item) => JSON.stringify(item)).join(" "),
+      ].filter(Boolean).join("\n"),
+      experienceYears: yearMatch ? Number(yearMatch[1]) : null,
+      experienceLevel: profile?.careerPreferences?.experienceLevel || "entry",
+      education: (profile?.education || []).map((item) =>
+        typeof item === "string" ? item : JSON.stringify(item),
+      ),
+    };
+  }, [profile]);
+
+  const ranked = useMemo(
+    () => (job ? rankJobs([job], rankingProfile)[0] : null),
+    [job, rankingProfile],
+  );
+
+  async function apply() {
+    if (!profileId) {
+      setError("Create a career profile before applying.");
+      return;
+    }
+    setError("");
+    try {
+      await api.applyForJob(
+        jobId,
+        "",
+        coverLetter,
+        profileId,
+        ranked?.compatibility,
+      );
+      setApplied(true);
+    } catch (caught) {
+      setError(caught.message || "Could not submit the application.");
+    }
+  }
+
+  if (loading) return <Loading />;
+  if (error && !job) return <ErrorState error={error} retry={load} />;
+  if (!job) return <p className="role-empty">Job not found.</p>;
+
+  return (
+    <div className="role-page">
+      <section className="role-page-head">
+        <div>
+          <span>RoleSync job</span>
+          <h2>{job.title}</h2>
+          <p>{job.company || "Company not provided"} · {job.location || "Location not provided"}</p>
+        </div>
+        <button className="role-primary" onClick={() => onNavigate("jobs")}>
+          Back to job search
+        </button>
+      </section>
+      {error && <ErrorState error={error} />}
+      <section className="role-detail-grid">
+        <div className="role-panel">
+          <h3>Job details</h3>
+          <dl className="role-detail-list">
+            <div><dt>Employment</dt><dd>{formatLabel(job.employmentType || "Full time")}</dd></div>
+            <div><dt>Workplace</dt><dd>{formatLabel(job.remoteMode || "On site")}</dd></div>
+            <div><dt>Experience</dt><dd>{formatLabel(job.experienceLevel || "Any")}</dd></div>
+            <div><dt>Salary</dt><dd>{job.salary || "Not provided"}</dd></div>
+            <div><dt>Deadline</dt><dd>{job.applicationDeadline ? new Date(job.applicationDeadline).toLocaleDateString() : "Not provided"}</dd></div>
+          </dl>
+          <p>{job.description}</p>
+          <b>Required skills</b>
+          <div className="role-chip-list">
+            {(job.requiredSkills || []).map((skill) => (
+              <span className="role-chip" key={skill}>{skill}</span>
+            ))}
+          </div>
+          {!job.requiredSkills?.length && <p className="role-empty">No required skills listed.</p>}
+          <b>Preferred skills</b>
+          <div className="role-chip-list">
+            {(job.preferredSkills || []).map((skill) => (
+              <span className="role-chip" key={skill}>{skill}</span>
+            ))}
+          </div>
+          {!job.preferredSkills?.length && <p className="role-empty">No preferred skills listed.</p>}
+        </div>
+        <div className="role-panel">
+          <h3>Rule-based compatibility</h3>
+          <b className="role-score">{ranked?.compatibility ?? 0}%</b>
+          <p>{ranked?.whyRecommended}</p>
+          <b>Matched skills</b>
+          <div className="role-chip-list">
+            {(ranked?.matchedSkills || []).map((skill) => (
+              <span className="role-chip matched" key={skill}>{skill}</span>
+            ))}
+          </div>
+          {!ranked?.matchedSkills?.length && <p className="role-empty">No direct skill matches found.</p>}
+          <b>Missing skills</b>
+          <div className="role-chip-list">
+            {(ranked?.missingSkills || []).map((skill) => (
+              <span className="role-chip missing" key={skill}>{skill}</span>
+            ))}
+          </div>
+          {!ranked?.missingSkills?.length && <p className="role-empty">No missing skills detected.</p>}
+          <p>{ranked?.improvement}</p>
+          <small>This score uses RoleSync's rule-based matching logic, not a model prediction.</small>
+        </div>
+        <div className="role-panel">
+          <h3>Application</h3>
+          {job.applicationUrl ? (
+            <a className="role-primary" href={job.applicationUrl} target="_blank" rel="noreferrer">
+              Open employer application
+            </a>
+          ) : (
+            <>
+              <label className="role-detail-control">
+                Cover letter
+                <textarea
+                  value={coverLetter}
+                  onChange={(event) => setCoverLetter(event.target.value)}
+                  placeholder="Optional cover letter"
+                />
+              </label>
+              <button className="role-primary" onClick={apply} disabled={applied}>
+                {applied ? "Application submitted" : "Apply through RoleSync"}
+              </button>
+            </>
+          )}
+          {job.applicationInstructions && <p>{job.applicationInstructions}</p>}
+        </div>
+      </section>
+    </div>
+  );
+}
+
 export function CandidateWorkspace({
   user,
   page,
@@ -1229,6 +1569,9 @@ export function CandidateWorkspace({
   AppComponent,
 }) {
   const [profileId, setProfileId] = useState("");
+  const jobDetailMatch = window.location.pathname.match(
+    /^\/candidate\/jobs\/([^/]+)$/,
+  );
   useEffect(() => {
     api
       .careerProfiles()
@@ -1241,7 +1584,25 @@ export function CandidateWorkspace({
   else if (page === "profile" || page === "resumes")
     content = <CareerProfileWorkspace onProfileChange={setProfileId} />;
   else if (page === "jobs")
-    content = <AppComponent embedded initialTab="Discover Jobs" />;
+    content = (
+      <AppComponent
+        embedded
+        initialTab="Discover Jobs"
+        onOpenJob={(job) =>
+          onNavigate(
+            "job-detail",
+            `/candidate/jobs/${encodeURIComponent(job.id)}`,
+          )
+        }
+      />
+    );
+  else if (page === "job-detail")
+    content = (
+      <CandidateJobDetail
+        jobId={jobDetailMatch?.[1] || ""}
+        onNavigate={onNavigate}
+      />
+    );
   else if (page === "saved-jobs")
     content = <AppComponent embedded initialTab="Saved Jobs" />;
   else if (page === "applications")
@@ -1272,7 +1633,7 @@ export function CandidateWorkspace({
     <WorkspaceLayout
       user={user}
       role="candidate"
-      page={page}
+      page={page === "job-detail" ? "jobs" : page}
       onNavigate={onNavigate}
       onLogout={onLogout}
     >

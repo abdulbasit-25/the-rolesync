@@ -32,11 +32,7 @@ import "./style.css";
 import "./home.css";
 import { Home, Dashboard } from "./pages";
 import { DiscoverJobs } from "./discover";
-import {
-  Account,
-  CareerProfileWorkspace,
-  JobSeekerTools,
-} from "./platform";
+import { Account, CareerProfileWorkspace, JobSeekerTools } from "./platform";
 import { CareerIntelligence } from "./intelligence";
 import { AuthenticatedShell } from "./authenticated-shell";
 import { PublicSite } from "./public-site";
@@ -81,6 +77,7 @@ export function App({
   initialTab = "Home",
   embedded = false,
   onNavigate,
+  onOpenJob,
 }) {
   const [cv, setCV] = useState(""),
     [jd, setJD] = useState(""),
@@ -118,28 +115,38 @@ export function App({
   }, []);
   useEffect(() => {
     if (!activeProfileId) return;
-    api.savedJobsForProfile(activeProfileId).then((result) => {
-      setSavedJobs(
-        (result.jobs || []).map((record) => ({
-          job: record.jobSnapshot || record,
-          status: record.status || "Saved",
-          savedAt: record.savedAt,
-        })),
-      );
-      setStorageError("");
-    }).catch((caught) => {
-      setStorageError(caught.message || "Could not load saved jobs.");
-    });
+    api
+      .savedJobsForProfile(activeProfileId)
+      .then((result) => {
+        setSavedJobs(
+          (result.jobs || []).map((record) => ({
+            job: record.jobSnapshot || record,
+            status: record.status || "Saved",
+            savedAt: record.savedAt,
+          })),
+        );
+        setStorageError("");
+      })
+      .catch((caught) => {
+        setStorageError(caught.message || "Could not load saved jobs.");
+      });
   }, [activeProfileId]);
   useEffect(() => {
-    api.me().then((payload) => {
-      setAccount(payload.user);
-      if (payload.user?.role === "job_seeker") {
-        api.careerProfiles().then((result) => {
-          setActiveProfileId(result.profiles?.[0]?.id || "");
-        }).catch(() => setActiveProfileId(""));
-      }
-    }).catch(() => setAccount(null)).finally(() => setAccountLoading(false));
+    api
+      .me()
+      .then((payload) => {
+        setAccount(payload.user);
+        if (payload.user?.role === "job_seeker") {
+          api
+            .careerProfiles()
+            .then((result) => {
+              setActiveProfileId(result.profiles?.[0]?.id || "");
+            })
+            .catch(() => setActiveProfileId(""));
+        }
+      })
+      .catch(() => setAccount(null))
+      .finally(() => setAccountLoading(false));
   }, []);
   useEffect(() => {
     document.title =
@@ -200,14 +207,16 @@ export function App({
       ]);
       setStorageError("");
       if (activeProfileId) {
-        api.saveJobForProfile(activeProfileId, {
-          job_id: job.id,
-          source: "jooble",
-          job_snapshot: job,
-          status: "Saved",
-        }).catch((caught) => {
-          setStorageError(caught.message || "Could not save this job.");
-        });
+        api
+          .saveJobForProfile(activeProfileId, {
+            job_id: job.id,
+            source: "jooble",
+            job_snapshot: job,
+            status: "Saved",
+          })
+          .catch((caught) => {
+            setStorageError(caught.message || "Could not save this job.");
+          });
       } else {
         savedStore.save(job);
       }
@@ -243,9 +252,11 @@ export function App({
       );
       setStorageError("");
       if (activeProfileId) {
-        api.updateSavedJobStatus(activeProfileId, jobId, status).catch((caught) => {
-          setStorageError(caught.message || "Could not update job status.");
-        });
+        api
+          .updateSavedJobStatus(activeProfileId, jobId, status)
+          .catch((caught) => {
+            setStorageError(caught.message || "Could not update job status.");
+          });
       } else {
         savedStore.setStatus(jobId, status);
       }
@@ -260,10 +271,7 @@ export function App({
       return;
     }
     if (accountLoading) return;
-    if (
-      ["Analyzer", "Discover Jobs", "Dashboard"].includes(t) &&
-      !account
-    ) {
+    if (["Analyzer", "Discover Jobs", "Dashboard"].includes(t) && !account) {
       go("Account");
       err("");
       window.scrollTo(0, 0);
@@ -336,21 +344,25 @@ export function App({
         ...log.filter((x) => !x.saved).slice(0, 19),
       ]);
       if (activeProfileId) {
-        api.createAnalysis(activeProfileId, {
-          job_title: item.title,
-          job_description: jd.trim(),
-          compatibility_score: item.confidence,
-          detected_skills: a,
-          matched_skills: item.matched,
-          missing_skills: item.missing,
-          result: data,
-          model_metadata: {
-            model: "Siamese BiLSTM",
-            truncated: item.truncated,
-          },
-        }).catch(() => {
-          err("The report was shown locally, but could not be saved to your account.");
-        });
+        api
+          .createAnalysis(activeProfileId, {
+            job_title: item.title,
+            job_description: jd.trim(),
+            compatibility_score: item.confidence,
+            detected_skills: a,
+            matched_skills: item.matched,
+            missing_skills: item.missing,
+            result: data,
+            model_metadata: {
+              model: "Siamese BiLSTM",
+              truncated: item.truncated,
+            },
+          })
+          .catch(() => {
+            err(
+              "The report was shown locally, but could not be saved to your account.",
+            );
+          });
       }
       go("Result");
       window.scrollTo(0, 0);
@@ -395,15 +407,21 @@ export function App({
   }
   return (
     <>
-      {!embedded && <header className={scrolled ? "scrolled" : ""}>
-        <div className="bar">
-          <button className="brand" onClick={() => change("Home")}>
-            <span className="brand-mark">RS</span>
-            The RoleSync
-          </button>
-          <nav>
-            {["Home", "Analyzer", "Discover Jobs", "Dashboard", "Account"].map(
-              (t) => (
+      {!embedded && (
+        <header className={scrolled ? "scrolled" : ""}>
+          <div className="bar">
+            <button className="brand" onClick={() => change("Home")}>
+              <span className="brand-mark">RS</span>
+              The RoleSync
+            </button>
+            <nav>
+              {[
+                "Home",
+                "Analyzer",
+                "Discover Jobs",
+                "Dashboard",
+                "Account",
+              ].map((t) => (
                 <button
                   key={t}
                   aria-current={
@@ -418,20 +436,20 @@ export function App({
                 >
                   {t}
                 </button>
-              ),
-            )}
-          </nav>
-          <div className="help">
-            <button
-              aria-label="How it works"
-              onClick={() => dialog.current.showModal()}
-            >
-              <CircleHelp />
-              <span>How it works</span>
-            </button>
+              ))}
+            </nav>
+            <div className="help">
+              <button
+                aria-label="How it works"
+                onClick={() => dialog.current.showModal()}
+              >
+                <CircleHelp />
+                <span>How it works</span>
+              </button>
+            </div>
           </div>
-        </div>
-      </header>}
+        </header>
+      )}
       <main
         key={tab}
         className={"page-enter " + (tab === "Home" ? "landing" : "")}
@@ -648,15 +666,21 @@ export function App({
             onStatus={updateJobStatus}
             onRecordExternal={(job) => {
               if (!activeProfileId || !job.originalUrl) return;
-              api.recordExternalApplication(activeProfileId, {
-                job_id: job.id,
-                external_url: job.originalUrl,
-                job_snapshot: job,
-                compatibility_score: job.compatibility,
-              }).catch((caught) => {
-                setStorageError(caught.message || "Could not record the external application.");
-              });
+              api
+                .recordExternalApplication(activeProfileId, {
+                  job_id: job.id,
+                  external_url: job.originalUrl,
+                  job_snapshot: job,
+                  compatibility_score: job.compatibility,
+                })
+                .catch((caught) => {
+                  setStorageError(
+                    caught.message ||
+                      "Could not record the external application.",
+                  );
+                });
             }}
+            onOpenJob={onOpenJob}
             storageError={storageError}
           />
         ) : tab === "Dashboard" ? (
@@ -680,13 +704,9 @@ export function App({
             }}
           />
         ) : tab === "Career Profiles" ? (
-          <CareerProfileWorkspace
-            onProfileChange={setActiveProfileId}
-          />
+          <CareerProfileWorkspace onProfileChange={setActiveProfileId} />
         ) : tab === "Applications" ? (
-          <JobSeekerTools
-            onProfileChange={setActiveProfileId}
-          />
+          <JobSeekerTools onProfileChange={setActiveProfileId} />
         ) : tab === "Job Intelligence" ? (
           <CareerIntelligence
             profileId={activeProfileId}
@@ -884,7 +904,7 @@ export function App({
           there until you remove them or clear browser data.
         </p>
         <h3>
-          <GraduationCap size={18} /> About the project
+          <GraduationCap size={18} /> About this Project
         </h3>
         <p>
           The RoleSync is the final project for Web Engineering &amp; AI (5th
@@ -947,7 +967,8 @@ function AppRouter() {
           check.generation,
           payload.user,
         )
-      ) return;
+      )
+        return;
     } catch (error) {
       if (
         !authLifecycleRef.current.completeSessionCheck(
@@ -955,7 +976,8 @@ function AppRouter() {
           null,
           error,
         )
-      ) return;
+      )
+        return;
     }
     const state = authLifecycleRef.current.getState();
     setUser(state.user);
@@ -979,7 +1001,11 @@ function AppRouter() {
   }, [user, path]);
 
   useEffect(() => {
-    if (authStatus === "unauthenticated" && isKnownRoute(path)) {
+    if (
+      authStatus === "unauthenticated" &&
+      isKnownRoute(path) &&
+      !PUBLIC_ROUTES.has(path)
+    ) {
       window.history.replaceState({}, "", "/login");
       setPath("/login");
       window.scrollTo(0, 0);
@@ -1019,17 +1045,31 @@ function AppRouter() {
   }
 
   if (authStatus === "loading") {
-    return <div className="platform-page"><p>Checking your session…</p></div>;
+    return (
+      <div className="platform-page">
+        <p>Checking your session…</p>
+      </div>
+    );
   }
 
   if (PUBLIC_ROUTES.has(path)) {
     if (user && (path === "/login" || path === "/register")) {
-      return <div className="platform-page"><p>Opening your dashboard…</p></div>;
+      return (
+        <div className="platform-page">
+          <p>Opening your dashboard…</p>
+        </div>
+      );
     }
     return (
       <PublicSite
         user={user}
-        mode={path === "/register" ? "register" : path === "/login" ? "login" : "home"}
+        mode={
+          path === "/register"
+            ? "register"
+            : path === "/login"
+              ? "login"
+              : "home"
+        }
         onNavigate={navigate}
         onAuthenticated={(authenticatedUser) => {
           authLifecycleRef.current.loginSuccess(authenticatedUser);
@@ -1049,11 +1089,19 @@ function AppRouter() {
   }
 
   if (authStatus !== "authenticated" || !user) {
-    return <div className="platform-page"><p>Redirecting to login…</p></div>;
+    return (
+      <div className="platform-page">
+        <p>Redirecting to login…</p>
+      </div>
+    );
   }
 
   if (roleMismatch(path, user.role)) {
-    return <div className="platform-page"><p>Opening your dashboard…</p></div>;
+    return (
+      <div className="platform-page">
+        <p>Opening your dashboard…</p>
+      </div>
+    );
   }
 
   const page = routeForPath(path);

@@ -102,10 +102,32 @@ async def recruiter_applicants(user=Depends(require_role("recruiter"))):
             {"_id": 0, "userId": 0},
         )
         job = await d.jobs.find_one({"_id": application.get("jobId")})
+        resume = None
+        if application.get("resumeVersionId"):
+            resume = await d.resume_versions.find_one({
+                "_id": application.get("resumeVersionId"),
+                "userId": application.get("userId"),
+            })
+        resume = None
+        if application.get("resumeVersionId"):
+            resume = await d.resume_versions.find_one({
+                "_id": application.get("resumeVersionId"),
+                "userId": application.get("userId"),
+            })
         application["applicant"] = {
             "name": applicant.get("name", "") if applicant else "",
             "email": applicant.get("email", "") if applicant else "",
             "profile": profile or {},
+            "resume": (
+                {
+                    "id": str(resume["_id"]),
+                    "fileName": resume.get("fileName", ""),
+                    "versionLabel": resume.get("versionLabel", ""),
+                    "extractedText": resume.get("extractedText", ""),
+                    "createdAt": resume.get("createdAt"),
+                }
+                if resume else None
+            ),
         }
         application["job"] = {
             "id": str(job["_id"]),
@@ -113,6 +135,70 @@ async def recruiter_applicants(user=Depends(require_role("recruiter"))):
         } if job else None
         items.append(public(application))
     return {"applications": items}
+
+
+@router.get("/api/recruiter/applications/{application_id}")
+async def recruiter_application_detail(
+    application_id: str,
+    user=Depends(require_role("recruiter")),
+):
+    d = db()
+    application = await recruiter_owned_application(application_id, user)
+    applicant = await d.users.find_one(
+        {"_id": application.get("userId")},
+        {"passwordHash": 0},
+    )
+    profile = await d.job_seeker_profiles.find_one(
+        {"userId": application.get("userId")},
+        {"_id": 0, "userId": 0},
+    )
+    job = await d.jobs.find_one({"_id": application.get("jobId")})
+    resume = None
+    if application.get("resumeVersionId"):
+        resume = await d.resume_versions.find_one({
+            "_id": application.get("resumeVersionId"),
+            "userId": application.get("userId"),
+        })
+    history = []
+    for item in application.get("statusHistory", []):
+        entry = dict(item)
+        changed_by = entry.get("changedBy")
+        if changed_by:
+            changer = await d.users.find_one(
+                {"_id": changed_by},
+                {"name": 1},
+            )
+            entry["changedByName"] = changer.get("name", "") if changer else ""
+        history.append(entry)
+    public_application = dict(application)
+    public_application["id"] = str(public_application.pop("_id"))
+    public_application.pop("recruiterId", None)
+    public_application.pop("userId", None)
+    return {
+        "application": public_application,
+        "applicant": {
+            "name": applicant.get("name", "") if applicant else "",
+            "email": applicant.get("email", "") if applicant else "",
+        },
+        "profile": profile or {},
+        "resume": (
+            {
+                "id": str(resume["_id"]),
+                "fileName": resume.get("fileName", ""),
+                "versionLabel": resume.get("versionLabel", ""),
+                "extractedText": resume.get("extractedText", ""),
+                "createdAt": resume.get("createdAt"),
+            }
+            if resume else None
+        ),
+        "job": {
+            "id": str(job["_id"]),
+            "title": job.get("title", ""),
+            "company": job.get("company", ""),
+            "location": job.get("location", ""),
+        } if job else None,
+        "statusHistory": history,
+    }
 
 
 @router.put("/api/recruiter/applications/{application_id}")

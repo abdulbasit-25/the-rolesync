@@ -22,7 +22,7 @@
   --radius: 10px;
   --radius-sm: 7px;
   --ring: 0 0 0 3px rgb(36 87 245 / 0.18);
-  --sidebar-w: 256px;
+  --sidebar-w: 292px;
 
   min-height: 100vh;
   display: grid;
@@ -71,8 +71,8 @@
   height: 100vh;
   display: flex;
   flex-direction: column;
-  gap: 20px;
-  padding: 20px 12px 12px;
+  gap: 16px;
+  padding: 20px 14px 14px;
   background: var(--surface);
   border-right: 1px solid var(--line);
   z-index: 30;
@@ -118,18 +118,18 @@
 .role-sidebar nav {
   display: grid;
   align-content: start;
-  gap: 2px;
-  overflow-y: auto;
-  padding-right: 2px;
-  scrollbar-width: thin;
-  scrollbar-color: var(--line) transparent;
+  flex: 1;
+  min-height: 0;
+  gap: 4px;
+  overflow: visible;
 }
 .role-sidebar nav button {
   position: relative;
   display: flex;
   align-items: center;
   gap: 11px;
-  padding: 9px 12px;
+  min-height: 36px;
+  padding: 7px 12px;
   border-radius: var(--radius-sm);
   cursor: pointer;
   color: var(--ink-2);
@@ -395,6 +395,88 @@
   font-size: 0.98rem;
   font-weight: 650;
   letter-spacing: -0.01em;
+}
+.role-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.role-detail-list {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 16px;
+}
+.role-detail-list div {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line-soft);
+}
+.role-detail-list dt {
+  color: var(--ink-3);
+  font-size: 0.84rem;
+}
+.role-detail-list dd {
+  margin: 0;
+  color: var(--ink);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.role-detail-control {
+  display: grid;
+  gap: 6px;
+  margin: 16px 0;
+  color: var(--ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.role-detail-control select,
+.role-detail-control textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 400;
+}
+.role-detail-control textarea {
+  min-height: 96px;
+  resize: vertical;
+}
+.role-chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 16px;
+}
+.role-chip {
+  padding: 4px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--ink-2);
+  font-size: 0.82rem;
+}
+.role-chip.matched {
+  border-color: #b7dfcd;
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+.role-chip.missing {
+  border-color: #f0c8c3;
+  background: var(--bad-soft);
+  color: var(--bad);
+}
+.role-score {
+  display: block;
+  margin: 8px 0 12px;
+  font-size: 2rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
 }
 .role-list-row {
   display: flex;
@@ -828,6 +910,25 @@
     animation: none !important;
     transition: none !important;
   }
+
+  @media (max-height: 720px) {
+    .role-sidebar {
+      gap: 10px;
+      padding-top: 12px;
+      padding-bottom: 10px;
+    }
+    .role-sidebar nav {
+      gap: 2px;
+    }
+    .role-sidebar nav button {
+      min-height: 32px;
+      padding-top: 5px;
+      padding-bottom: 5px;
+    }
+    .role-account {
+      padding: 8px;
+    }
+  }
 }
 
 /* ---------- Responsive ---------- */
@@ -856,7 +957,7 @@
     position: fixed;
     inset: 0 auto 0 0;
     left: -290px;
-    width: 264px;
+    width: 288px;
     transition: left 0.2s ease;
     box-shadow: none;
   }
@@ -903,7 +1004,8 @@
   }
   .role-grid,
   .role-form-grid,
-  .role-applicant-grid {
+  .role-applicant-grid,
+  .role-detail-grid {
     grid-template-columns: 1fr;
   }
   .role-form {

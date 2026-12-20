@@ -13,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 import { api } from "./api";
+import { formatLabel } from "./format-label";
 import "./admin.css";
 
 const ADMIN_NAV = [
@@ -117,7 +118,7 @@ export function AdminOverview() {
           {overview.recentUsers?.length ? overview.recentUsers.map((item) => (
             <div className="admin-list-row" key={item.id}>
               <div><b>{item.name}</b><span>{item.email}</span></div>
-              <span>{item.role}</span>
+              <span>{formatLabel(item.role)}</span>
             </div>
           )) : <p>No registered users yet.</p>}
         </div>
@@ -126,7 +127,7 @@ export function AdminOverview() {
           {overview.recentJobs?.length ? overview.recentJobs.map((item) => (
             <div className="admin-list-row" key={item.id}>
               <div><b>{item.title}</b><span>{item.company || item.location}</span></div>
-              <span>{item.status}</span>
+              <span>{formatLabel(item.status)}</span>
             </div>
           )) : <p>No job postings yet.</p>}
         </div>
@@ -135,7 +136,7 @@ export function AdminOverview() {
           {Object.keys(overview.applicationStatusDistribution || {}).length ? (
             Object.entries(overview.applicationStatusDistribution).map(([status, count]) => (
               <div className="admin-list-row" key={status}>
-                <b>{status}</b><span>{count}</span>
+                <b>{formatLabel(status)}</b><span>{count}</span>
               </div>
             ))
           ) : <p>No applications yet.</p>}
@@ -144,7 +145,7 @@ export function AdminOverview() {
           <h2>Recent activity</h2>
           {overview.recentActivity?.length ? overview.recentActivity.map((item) => (
             <div className="admin-list-row" key={item.id}>
-              <div><b>{item.action}</b><span>{item.targetType} · {item.targetId}</span></div>
+              <div><b>{formatLabel(item.action)}</b><span>{formatLabel(item.targetType)} · {item.targetId}</span></div>
               <span>{new Date(item.createdAt).toLocaleString()}</span>
             </div>
           )) : <p>No audit activity yet.</p>}
@@ -251,8 +252,8 @@ function UserManagement() {
               <button onClick={() => openDetail(item.id)}>
                 <b>{item.name}</b><span>{item.email}</span>
               </button>
-              <span>{item.role}</span>
-              <span>{item.accountStatus || "active"}</span>
+              <span>{formatLabel(item.role)}</span>
+              <span>{formatLabel(item.accountStatus || "active")}</span>
               <select
                 value={item.accountStatus || "active"}
                 onChange={(event) => setStatus(item.id, event.target.value)}
@@ -350,7 +351,7 @@ function RecruiterManagement() {
           <p>Company: {detail.profile?.companyName || "Not provided"}</p>
           <p>Application count: {detail.applicationCount}</p>
           <h3>Jobs</h3>
-          {detail.jobs?.length ? detail.jobs.map((job) => <p key={job.id}>{job.title} · {job.status}</p>) : <p>No jobs.</p>}
+          {detail.jobs?.length ? detail.jobs.map((job) => <p key={job.id}>{job.title} · {formatLabel(job.status)}</p>) : <p>No jobs.</p>}
         </aside>
       )}
     </section>
@@ -423,7 +424,7 @@ function JobManagement() {
         {data.jobs.length ? data.jobs.map((item) => (
           <div className="admin-table-row" key={item.id}>
             <button onClick={() => openDetail(item.id)}><b>{item.title}</b><span>{item.company || item.location}</span></button>
-            <span>{item.status}</span>
+            <span>{formatLabel(item.status)}</span>
             <select value={item.status} onChange={(event) => moderate(item.id, event.target.value)}>
               {["published", "paused", "closed", "rejected"].map((status) => <option key={status}>{status}</option>)}
             </select>
@@ -483,7 +484,7 @@ function ApplicationManagement() {
         {data.applications.length ? data.applications.map((item) => (
           <div className="admin-table-row" key={item.id}>
             <div><b>{item.applicant?.name || "Unknown applicant"}</b><span>{item.job?.title || "Unknown job"}</span></div>
-            <span>{item.status}</span>
+            <span>{formatLabel(item.status)}</span>
             <span>{item.recruiter?.name || "No recruiter"}</span>
             <span>{new Date(item.appliedAt).toLocaleDateString()}</span>
           </div>
@@ -577,7 +578,7 @@ function AuditLogs() {
       <div className="admin-table">
         {data.logs.length ? data.logs.map((item) => (
           <div className="admin-table-row" key={item.id}>
-            <div><b>{item.action}</b><span>{item.targetType} · {item.targetId}</span></div>
+            <div><b>{formatLabel(item.action)}</b><span>{formatLabel(item.targetType)} · {item.targetId}</span></div>
             <span>{new Date(item.createdAt).toLocaleString()}</span>
           </div>
         )) : <p>No audit records yet.</p>}

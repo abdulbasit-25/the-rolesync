@@ -83,7 +83,7 @@ export function AuthenticatedShell({
         user={user}
         page={page.replace("recruiter-", "")}
         onNavigate={(route, path) =>
-          onNavigate(route.startsWith("candidate-") ? route : `candidate-${route}`, path)
+          onNavigate(route.startsWith("recruiter-") ? route : `recruiter-${route}`, path)
         }
         onLogout={onLogout}
       />

@@ -17,8 +17,10 @@ logger = logging.getLogger(__name__)
 
 
 def public_job(job):
-    job["id"] = str(job.pop("_id"))
-    return job
+    public = dict(job)
+    public["id"] = str(public.pop("_id"))
+    public.pop("recruiterId", None)
+    return public
 
 
 def normalize_external_job(job):
@@ -117,6 +119,18 @@ async def discover(
         query["location"] = re.compile(re.escape(location.strip()), re.IGNORECASE)
     cursor = db().jobs.find(query).sort("createdAt", -1).limit(limit)
     return {"jobs": [public_job(job) async for job in cursor]}
+
+
+@router.get("/{job_id}")
+async def job_detail(job_id: str):
+    job = await db().jobs.find_one({
+        "_id": job_id,
+        "source": "recruiter",
+        "status": "published",
+    })
+    if not job:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Job not found")
+    return public_job(job)
 
 
 @router.post("", status_code=201)

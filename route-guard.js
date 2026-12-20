@@ -58,6 +58,7 @@ export function roleMismatch(path, role) {
   if (RECRUITER_V7_ROUTES.has(path) && role !== "recruiter") return true;
   if (/^\/recruiter\/jobs\/[^/]+\/edit$/.test(path) && role !== "recruiter") return true;
   if (/^\/recruiter\/jobs\/[^/]+\/applicants$/.test(path) && role !== "recruiter") return true;
+  if (/^\/recruiter\/applications\/[^/]+$/.test(path) && role !== "recruiter") return true;
   if (/^\/candidate\/jobs\/[^/]+$/.test(path) && role !== "job_seeker") return true;
   if (path === "/recruiter" && role !== "recruiter") return true;
   if (path === "/admin" && role !== "admin") return true;
@@ -109,7 +110,8 @@ export function routeForPath(path) {
   };
   if (/^\/recruiter\/jobs\/[^/]+\/edit$/.test(path)) return "recruiter-jobs-edit";
   if (/^\/recruiter\/jobs\/[^/]+\/applicants$/.test(path)) return "recruiter-applicants";
-  if (/^\/candidate\/jobs\/[^/]+$/.test(path)) return "candidate-jobs";
+  if (/^\/recruiter\/applications\/[^/]+$/.test(path)) return "recruiter-applicant-detail";
+  if (/^\/candidate\/jobs\/[^/]+$/.test(path)) return "candidate-job-detail";
   return routes[path] || "dashboard";
 }
 
@@ -125,6 +127,7 @@ export function isKnownRoute(path) {
     path === "/dashboard" ||
     /^\/recruiter\/jobs\/[^/]+\/edit$/.test(path) ||
     /^\/recruiter\/jobs\/[^/]+\/applicants$/.test(path) ||
+    /^\/recruiter\/applications\/[^/]+$/.test(path) ||
     /^\/candidate\/jobs\/[^/]+$/.test(path)
   );
 }

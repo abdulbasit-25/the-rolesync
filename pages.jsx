@@ -1,3 +1,4 @@
+import "./RoleSyncEffects.css";
 import React, {
   useCallback,
   useEffect,
@@ -11,28 +12,27 @@ import {
   BriefcaseBusiness,
   ChartNoAxesColumn,
   CircleCheck,
-  Database,
   Download,
   FileInput,
   FileText,
   GraduationCap,
   History,
   Layers,
+  Lock,
   Plus,
   ScanLine,
   Search,
-  Server,
   ShieldCheck,
   Sparkles,
-  Target,
   Trash2,
   TrendingUp,
   Users,
   X,
   Zap,
+  Server,
+  Database,
+  Target,
 } from "lucide-react";
-import "./RoleSyncEffects.css";
-
 /* ------------------------------------------------------------------ */
 /*  Project details (edit here — used by the Home page)                */
 /* ------------------------------------------------------------------ */
@@ -42,50 +42,29 @@ const PROJECT = {
   course: "Web Engineering & AI",
   level: "5th Semester · Final Project",
   team: ["Zubair Khan", "Faiq Shah", "Abdul Basit"],
-  stack: [
-    {
-      name: "React",
-      icon: Sparkles,
-      label: "Frontend",
-      text: "Component-based UI for the analyzer, job discovery and the career dashboard.",
-    },
-    {
-      name: "Vite",
-      icon: Zap,
-      label: "Build tool",
-      text: "Instant dev server, hot module replacement and optimized production bundles.",
-    },
-    {
-      name: "FastAPI",
-      icon: Server,
-      label: "Backend",
-      text: "Async Python API that serves the job-search endpoint and keeps API keys server-side.",
-    },
-    {
-      name: "MongoDB Atlas",
-      icon: Database,
-      label: "Database",
-      text: "Cloud-hosted document database for user data, saved jobs and application states.",
-    },
-  ],
-  flow: [
-    ["Browser", "React + Vite UI, résumé parsing and the local model worker"],
-    ["FastAPI", "REST endpoints, validation and the Jooble proxy"],
-    ["MongoDB Atlas", "Persistent saved jobs, reports and statuses"],
-  ],
 };
-
 const TECH_MARQUEE = [
-  "React",
-  "Vite",
-  "FastAPI",
-  "MongoDB Atlas",
-  "Python",
-  "Jooble API",
-  "Web Workers",
-  "REST",
-  "localStorage",
-  "Lucide Icons",
+  // Career & Opportunities
+  "Resume Analysis",
+  "Career Growth",
+  "Job Opportunities",
+  "Skill Assessment",
+  "Career Roadmaps",
+  "Job Matching",
+  "Professional Development",
+  "Interview Preparation",
+  "Career Guidance",
+  "Skill Gap Analysis",
+
+  // Resume & Recruitment
+  "Resume Optimization",
+  "ATS Compatibility",
+  "Role Recommendations",
+  "Personalized Insights",
+  "Career Planning",
+  "Industry Insights",
+  "Employment Trends",
+  "Professional Skills",
 ];
 
 const SAMPLES = [
@@ -516,18 +495,11 @@ export function Home({ start, demo, account }) {
                 <ScanLine />
                 Get Started
               </button>
-              <button className="secondary" onClick={demo}>
-                <FileInput />
-                Explore RoleSync
-              </button>
-              <button className="ghost" onClick={goToProject}>
-                Project details
-                <ArrowRight />
-              </button>
-              <button className="secondary" onClick={() => account?.("login")}>
-                Login
-              </button>
-              <button className="secondary" onClick={() => account?.("register")}>
+
+              <button
+                className="secondary"
+                onClick={() => account?.("register")}
+              >
                 Create account
               </button>
             </div>
@@ -668,96 +640,6 @@ export function Home({ start, demo, account }) {
         </Reveal>
       </section>
 
-      {/* ---------------- Project details ---------------- */}
-      <section className="project-details" id="project-details">
-        <Reveal className="project-head">
-          <span className="brand-kicker">
-            <GraduationCap /> Academic project
-          </span>
-          <h2>About the project</h2>
-          <p>
-            {PROJECT.name} is the final project for <b>{PROJECT.course}</b> (
-            {PROJECT.level}), built as a full-stack web application with a
-            Python API and a cloud database.
-          </p>
-        </Reveal>
-
-        <div className="stack-grid">
-          {PROJECT.stack.map(({ name, icon: Icon, label, text }, i) => (
-            <Reveal className="stack-card" key={name} delay={i * 80}>
-              <div className="stack-icon">
-                <Icon />
-              </div>
-              <span>{label}</span>
-              <h3>{name}</h3>
-              <p>{text}</p>
-            </Reveal>
-          ))}
-        </div>
-
-        <Reveal className="architecture">
-          <h3>System architecture</h3>
-          <div className="flow">
-            {PROJECT.flow.map(([title, text], i) => (
-              <React.Fragment key={title}>
-                <div className="flow-node">
-                  <b>{title}</b>
-                  <span>{text}</span>
-                </div>
-                {i < PROJECT.flow.length - 1 && (
-                  <ArrowRight className="flow-arrow" aria-hidden="true" />
-                )}
-              </React.Fragment>
-            ))}
-          </div>
-        </Reveal>
-
-        <Reveal className="team">
-          <h3>
-            <Users /> Project team
-          </h3>
-          <div className="team-grid">
-            {PROJECT.team.map((member) => (
-              <div className="team-card" key={member}>
-                <span className="avatar">
-                  {member
-                    .split(" ")
-                    .map((part) => part[0])
-                    .join("")}
-                </span>
-                <b>{member}</b>
-              </div>
-            ))}
-          </div>
-          <p className="team-meta">
-            {PROJECT.course} · {PROJECT.level}
-          </p>
-        </Reveal>
-      </section>
-
-      <Reveal as="section" className="spec-table">
-        <h2>Product specifications</h2>
-        {[
-          ["Résumé formats", "PDF with selectable text and TXT"],
-          ["Frontend", "React with Vite"],
-          ["Backend", "FastAPI (Python)"],
-          ["Database", "MongoDB Atlas"],
-          ["Job source", "Jooble API through a server-side endpoint"],
-          ["Saved data", "MongoDB Atlas, with a browser localStorage copy"],
-          ["Model execution", "Local browser worker"],
-        ].map(([label, value]) => (
-          <div key={label}>
-            <span>{label}</span>
-            <b>{value}</b>
-          </div>
-        ))}
-      </Reveal>
-
-      <Reveal as="section" className="faq">
-        <h2>Frequently asked questions</h2>
-        <Faq items={FAQ} />
-      </Reveal>
-
       <Reveal as="section" className="home-conversion">
         <div>
           <h2>Start with your résumé</h2>
@@ -778,7 +660,6 @@ export function Home({ start, demo, account }) {
           {PROJECT.course} · {PROJECT.level}
         </span>
         <span>{PROJECT.team.join(" · ")}</span>
-        <span>React · Vite · FastAPI · MongoDB Atlas</span>
       </footer>
     </div>
   );

@@ -210,6 +210,8 @@ export const api = {
   recruiterProfile: () => apiRequest("/api/recruiters/me"),
   recruiterJobs: () => apiRequest("/api/recruiters/me/jobs"),
   recruiterApplicants: () => apiRequest("/api/recruiter/applicants"),
+  recruiterApplicationDetail: (applicationId) =>
+    apiRequest(`/api/recruiter/applications/${encodeURIComponent(applicationId)}`),
   recruiterOverview: () => apiRequest("/api/recruiter/overview"),
   recruiterUpdateApplication: (applicationId, status, notes = "") =>
     apiRequest(`/api/recruiter/applications/${encodeURIComponent(applicationId)}`, {
@@ -247,11 +249,26 @@ export const api = {
     apiRequest(
       `/api/jobs?keywords=${encodeURIComponent(keywords)}&location=${encodeURIComponent(location)}`,
     ),
-  applyForJob: (jobId, recruiterId, coverLetter, profileId = "") =>
-    apiRequest(
-      `/api/applications?job_id=${encodeURIComponent(jobId)}&recruiter_id=${encodeURIComponent(recruiterId)}&cover_letter=${encodeURIComponent(coverLetter)}&profile_id=${encodeURIComponent(profileId)}`,
-      { method: "POST" },
-    ),
+  applyForJob: (
+    jobId,
+    recruiterId,
+    coverLetter,
+    profileId = "",
+    compatibilityScore,
+  ) => {
+    const query = new URLSearchParams({
+      job_id: jobId,
+      recruiter_id: recruiterId,
+      cover_letter: coverLetter,
+      profile_id: profileId,
+    });
+    if (compatibilityScore !== undefined) {
+      query.set("compatibility_score", String(compatibilityScore));
+    }
+    return apiRequest(`/api/applications?${query}`, { method: "POST" });
+  },
+  jobDetail: (jobId) =>
+    apiRequest(`/api/jobs/${encodeURIComponent(jobId)}`),
   seekerApplications: () => apiRequest("/api/applications"),
   updateApplication: (applicationId, status, notes = "") =>
     apiRequest(`/api/applications/${encodeURIComponent(applicationId)}`, {

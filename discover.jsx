@@ -35,7 +35,15 @@ function formatDate(value) {
       });
 }
 
-function JobCard({ job, saved, onSave, onUnsave, onStatus, onRecordExternal }) {
+function JobCard({
+  job,
+  saved,
+  onSave,
+  onUnsave,
+  onStatus,
+  onRecordExternal,
+  onOpenJob,
+}) {
   const record = saved.find((item) => item.job.id === job.id);
   return (
     <article className="job-card">
@@ -99,8 +107,20 @@ function JobCard({ job, saved, onSave, onUnsave, onStatus, onRecordExternal }) {
         )}
       </div>
       <div className="job-actions">
-        <span>Source: {job.source || "Jooble"}</span>
+        <span>
+          Source:{" "}
+          {job.source === "recruiter"
+            ? "RoleSync"
+            : job.source === "jooble"
+              ? "Jooble"
+              : job.source || "Jooble"}
+        </span>
         <div>
+          {job.source === "recruiter" && onOpenJob && (
+            <button className="outline" onClick={() => onOpenJob(job)}>
+              View details
+            </button>
+          )}
           {job.originalUrl && (
             <>
               <a
@@ -154,6 +174,7 @@ export function DiscoverJobs({
   onUnsave,
   onStatus,
   onRecordExternal,
+  onOpenJob,
   storageError,
 }) {
   const profileQueries = useMemo(() => buildSearchQueries(profile), [profile]);
@@ -173,8 +194,20 @@ export function DiscoverJobs({
   const [lastSearch, setLastSearch] = useState(null);
 
   async function request(searchQuery, location) {
-    const result = await api.searchJobs(searchQuery, location);
-    return result.jobs || [];
+    const responses = await Promise.allSettled([
+      api.discoverJobs(searchQuery, location),
+      api.searchJobs(searchQuery, location),
+    ]);
+    const successful = responses
+      .filter((response) => response.status === "fulfilled")
+      .flatMap((response) => response.value.jobs || []);
+    if (!successful.length) {
+      const rejection = responses.find(
+        (response) => response.status === "rejected",
+      );
+      throw rejection?.reason || Error("No job results were returned.");
+    }
+    return successful;
   }
 
   async function runSearch(searchQuery = query) {
@@ -271,6 +304,8 @@ export function DiscoverJobs({
       );
     if (sourceFilter === "Jooble")
       list = list.filter((job) => job.source === "jooble");
+    if (sourceFilter === "RoleSync")
+      list = list.filter((job) => job.source === "recruiter");
     if (city.trim())
       list = list.filter((job) =>
         (job.location || "").toLowerCase().includes(city.trim().toLowerCase()),
@@ -424,7 +459,7 @@ export function DiscoverJobs({
                   value={sourceFilter}
                   onChange={(event) => setSourceFilter(event.target.value)}
                 >
-                  {["All sources", "Jooble"].map((value) => (
+                  {["All sources", "RoleSync", "Jooble"].map((value) => (
                     <option key={value}>{value}</option>
                   ))}
                 </select>
@@ -517,6 +552,7 @@ export function DiscoverJobs({
                   onUnsave={onUnsave}
                   onStatus={onStatus}
                   onRecordExternal={onRecordExternal}
+                  onOpenJob={onOpenJob}
                 />
               ))}
             </div>
@@ -549,6 +585,7 @@ export function DiscoverJobs({
                   onUnsave={onUnsave}
                   onStatus={onStatus}
                   onRecordExternal={onRecordExternal}
+                  onOpenJob={onOpenJob}
                 />
               ))}
             </div>

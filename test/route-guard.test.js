@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   dashboardForRole,
+  isKnownRoute,
   roleMismatch,
   routeForPath,
 } from "../route-guard.js";
@@ -43,4 +44,22 @@ test("route names map to application pages", () => {
   assert.equal(routeForPath("/dashboard"), "dashboard");
   assert.equal(routeForPath("/recruiter/jobs/new"), "recruiter-jobs-new");
   assert.equal(routeForPath("/candidate/resumes"), "candidate-resumes");
+});
+
+test("V7 detail routes resolve to dedicated pages", () => {
+  assert.equal(
+    routeForPath("/candidate/jobs/job-123"),
+    "candidate-job-detail",
+  );
+  assert.equal(
+    routeForPath("/recruiter/applications/application-123"),
+    "recruiter-applicant-detail",
+  );
+  assert.equal(isKnownRoute("/candidate/jobs/job-123"), true);
+  assert.equal(isKnownRoute("/recruiter/applications/application-123"), true);
+  assert.equal(roleMismatch("/candidate/jobs/job-123", "recruiter"), true);
+  assert.equal(
+    roleMismatch("/recruiter/applications/application-123", "job_seeker"),
+    true,
+  );
 });
