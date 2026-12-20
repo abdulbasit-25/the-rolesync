@@ -5,6 +5,8 @@ import {
   isKnownRoute,
   roleMismatch,
   routeForPath,
+  workspacePageForRoute,
+  workspacePathForRoute,
 } from "../route-guard.js";
 
 test("admin dashboard is reserved for administrators", () => {
@@ -39,11 +41,73 @@ test("V7 role workspaces use dedicated routes", () => {
 });
 
 test("route names map to application pages", () => {
-  assert.equal(routeForPath("/admin"), "admin");
+  assert.equal(routeForPath("/admin"), "overview");
   assert.equal(routeForPath("/career-profiles"), "career-profiles");
   assert.equal(routeForPath("/dashboard"), "dashboard");
   assert.equal(routeForPath("/recruiter/jobs/new"), "recruiter-jobs-new");
   assert.equal(routeForPath("/candidate/resumes"), "candidate-resumes");
+});
+
+test("workspace navigation resolves every role menu route to its own workspace", () => {
+  const expectedPaths = {
+    job_seeker: {
+      dashboard: "/candidate/dashboard",
+      profile: "/candidate/profile",
+      "resume-analysis": "/analyzer",
+      jobs: "/candidate/jobs",
+      "saved-jobs": "/candidate/saved-jobs",
+      applications: "/candidate/applications",
+      "job-analysis": "/candidate/job-analysis",
+      "career-gap": "/candidate/career-gap",
+      roadmap: "/candidate/roadmap",
+      "resume-evolution": "/candidate/resume-evolution",
+      "interview-prep": "/candidate/interview-prep",
+      notifications: "/candidate/notifications",
+      settings: "/candidate/settings",
+    },
+    recruiter: {
+      dashboard: "/recruiter/dashboard",
+      jobs: "/recruiter/jobs",
+      "jobs-new": "/recruiter/jobs/new",
+      applicants: "/recruiter/applicants",
+      interviews: "/recruiter/interviews",
+      company: "/recruiter/company",
+      analytics: "/recruiter/analytics",
+      notifications: "/recruiter/notifications",
+      settings: "/recruiter/settings",
+    },
+    admin: {
+      overview: "/dashboard",
+      users: "/admin/users",
+      recruiters: "/admin/recruiters",
+      jobs: "/admin/jobs",
+      applications: "/admin/applications",
+      analytics: "/admin/analytics",
+      audit: "/admin/audit-logs",
+      settings: "/admin/settings",
+    },
+  };
+
+  for (const [role, routes] of Object.entries(expectedPaths)) {
+    for (const [route, path] of Object.entries(routes)) {
+      assert.equal(workspacePathForRoute(role, route), path);
+    }
+  }
+  assert.throws(
+    () => workspacePathForRoute("job_seeker", "unknown"),
+    /Unknown job_seeker workspace route/,
+  );
+});
+
+test("legacy candidate routes keep their destination in the unified workspace", () => {
+  assert.equal(workspacePageForRoute("job_seeker", "career-profiles"), "profile");
+  assert.equal(workspacePageForRoute("job_seeker", "analyzer"), "resume-analysis");
+  assert.equal(workspacePageForRoute("job_seeker", "discover"), "jobs");
+  assert.equal(workspacePageForRoute("job_seeker", "job-intelligence"), "job-analysis");
+  assert.equal(workspacePageForRoute("job_seeker", "interviews"), "interview-prep");
+  assert.equal(workspacePageForRoute("job_seeker", "candidate-roadmap"), "roadmap");
+  assert.equal(workspacePageForRoute("recruiter", "recruiter"), "dashboard");
+  assert.equal(workspacePageForRoute("admin", "admin"), "overview");
 });
 
 test("V7 detail routes resolve to dedicated pages", () => {

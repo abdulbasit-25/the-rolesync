@@ -23,7 +23,6 @@ import {
   ScanLine,
   Search,
   ShieldCheck,
-  Sparkles,
   Trash2,
   TrendingUp,
   Users,
@@ -43,28 +42,13 @@ const PROJECT = {
   level: "5th Semester · Final Project",
   team: ["Zubair Khan", "Faiq Shah", "Abdul Basit"],
 };
-const TECH_MARQUEE = [
-  // Career & Opportunities
-  "Resume Analysis",
-  "Career Growth",
-  "Job Opportunities",
-  "Skill Assessment",
-  "Career Roadmaps",
-  "Job Matching",
-  "Professional Development",
-  "Interview Preparation",
-  "Career Guidance",
-  "Skill Gap Analysis",
-
-  // Resume & Recruitment
-  "Resume Optimization",
-  "ATS Compatibility",
-  "Role Recommendations",
-  "Personalized Insights",
-  "Career Planning",
-  "Industry Insights",
-  "Employment Trends",
-  "Professional Skills",
+const CAPABILITIES = [
+  "Resume analysis",
+  "Job discovery",
+  "Compatibility scoring",
+  "Application tracking",
+  "Career roadmaps",
+  "Interview preparation",
 ];
 
 const SAMPLES = [
@@ -205,65 +189,6 @@ function Reveal({
     >
       {children}
     </Tag>
-  );
-}
-
-function Typewriter({ words, speed = 70, pause = 1400 }) {
-  const reduced = prefersReduced();
-  const [text, setText] = useState(reduced ? words[0] : "");
-  const [index, setIndex] = useState(0);
-  const [deleting, setDeleting] = useState(false);
-
-  useEffect(() => {
-    if (reduced) return undefined;
-    const word = words[index];
-    let timer;
-    if (!deleting && text === word) {
-      timer = setTimeout(() => setDeleting(true), pause);
-    } else if (deleting && text === "") {
-      setDeleting(false);
-      setIndex((n) => (n + 1) % words.length);
-    } else {
-      timer = setTimeout(
-        () => setText(word.slice(0, text.length + (deleting ? -1 : 1))),
-        deleting ? speed / 2 : speed,
-      );
-    }
-    return () => clearTimeout(timer);
-  }, [text, deleting, index, words, speed, pause, reduced]);
-
-  return (
-    <span className="typewriter">
-      {text}
-      <i className="caret" aria-hidden="true" />
-    </span>
-  );
-}
-
-function Tilt({ children, className = "" }) {
-  const ref = useRef(null);
-  const move = (event) => {
-    if (prefersReduced() || !ref.current) return;
-    const rect = ref.current.getBoundingClientRect();
-    const x = (event.clientX - rect.left) / rect.width - 0.5;
-    const y = (event.clientY - rect.top) / rect.height - 0.5;
-    ref.current.style.setProperty("--rx", (-y * 8).toFixed(2) + "deg");
-    ref.current.style.setProperty("--ry", (x * 10).toFixed(2) + "deg");
-  };
-  const leave = () => {
-    if (!ref.current) return;
-    ref.current.style.setProperty("--rx", "0deg");
-    ref.current.style.setProperty("--ry", "0deg");
-  };
-  return (
-    <div
-      ref={ref}
-      className={"tilt " + className}
-      onMouseMove={move}
-      onMouseLeave={leave}
-    >
-      {children}
-    </div>
   );
 }
 
@@ -441,92 +366,56 @@ function Faq({ items }) {
 /*  Home                                                               */
 /* ------------------------------------------------------------------ */
 
-export function Home({ start, demo, account }) {
-  const spotlight = (event) => {
-    const rect = event.currentTarget.getBoundingClientRect();
-    event.currentTarget.style.setProperty(
-      "--mx",
-      event.clientX - rect.left + "px",
-    );
-    event.currentTarget.style.setProperty(
-      "--my",
-      event.clientY - rect.top + "px",
-    );
-  };
-
-  const goToProject = () =>
-    document.getElementById("project-details")?.scrollIntoView({
-      behavior: prefersReduced() ? "auto" : "smooth",
-      block: "start",
-    });
-
-  const marquee = useMemo(() => [...TECH_MARQUEE, ...TECH_MARQUEE], []);
-
+export function Home({ start, demo }) {
   return (
     <div className="home">
       <ScrollProgress />
 
-      <section className="home-hero" onMouseMove={spotlight}>
-        <div className="hero-glow" aria-hidden="true" />
+      <section className="home-hero">
         <div className="hero-grid">
           <div className="hero-copy">
             <span className="brand-kicker">
-              <Sparkles /> Career technology platform
+              <BriefcaseBusiness /> Career profiles and job matching
             </span>
-            <h1>Your Career. Your Next Move.</h1>
-            <p className="hero-tagline">RoleSync career intelligence</p>
-            <p className="hero-rotator">
-              Built for{" "}
-              <Typewriter
-                words={[
-                  "résumé analysis",
-                  "job matching",
-                  "skill-gap insights",
-                  "application tracking",
-                ]}
-              />
+            <h1>See where your skills fit</h1>
+            <p className="hero-tagline">
+              Compare your experience with the roles you want
             </p>
             <p>
-              Discover opportunities, understand your skill gaps, build
-              personalized career roadmaps, and prepare for the roles you want.
+              Explore openings, understand the gaps between your experience and
+              a role, and plan next steps from one career profile.
             </p>
             <div className="hero-actions">
               <button className="primary" onClick={start}>
-                <ScanLine />
-                Get Started
+                Create account
               </button>
-
               <button
                 className="secondary"
-                onClick={() => account?.("register")}
+                onClick={demo}
               >
-                Create account
+                See how it works
               </button>
             </div>
             <span className="privacy-note">
               <ShieldCheck />
-              Your résumé processing stays in this browser
+              Résumé analysis runs in your browser. Saving online requires consent.
             </span>
           </div>
           <div className="hero-product">
-            <Tilt>
-              <ProductPreview />
-            </Tilt>
+            <ProductPreview />
           </div>
         </div>
       </section>
 
-      <div className="tech-marquee" aria-label="Technologies used">
-        <div className="marquee-track">
-          {marquee.map((item, i) => (
-            <span key={item + i}>{item}</span>
-          ))}
-        </div>
+      <div className="home-capabilities" aria-label="RoleSync capabilities">
+        {CAPABILITIES.map((item) => (
+          <span key={item}>{item}</span>
+        ))}
       </div>
 
       <Reveal as="section" className="thesis">
         <p>
-          The RoleSync turns the details of your résumé into a clearer view of
+          RoleSync turns the details of your résumé into a clearer view of
           where you fit and what to improve next.
         </p>
       </Reveal>
@@ -564,7 +453,7 @@ export function Home({ start, demo, account }) {
         </div>
       </section>
 
-      <Reveal as="section" className="how-it-works">
+      <Reveal as="section" id="how-it-works" className="how-it-works">
         <h2>How it works</h2>
         <div className="steps">
           {STEPS.map(([number, title, text], i) => (

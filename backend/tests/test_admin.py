@@ -1,6 +1,7 @@
 from pydantic import ValidationError
 
-from backend.routers.admin import pagination
+from backend.routers import admin as admin_router
+from backend.routers.admin import index_safe_user, pagination
 from backend.schemas import AdminSettingsUpdate
 
 
@@ -28,3 +29,14 @@ def test_admin_settings_only_accept_supported_fields():
         pass
     else:
         raise AssertionError("Unsupported setting was accepted")
+
+
+def test_admin_applications_preserves_user_id_while_sanitizing_record():
+    users = {}
+    index_safe_user(users, {
+        "_id": "user-1",
+        "name": "Applicant",
+        "passwordHash": "must-not-be-exposed",
+    })
+
+    assert users == {"user-1": {"id": "user-1", "name": "Applicant"}}

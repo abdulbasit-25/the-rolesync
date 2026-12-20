@@ -1,10 +1,8 @@
-/* RoleSync — effects & new-feature styles.
-   Import AFTER your existing stylesheet. Only adds; overrides nothing structural.
-   Accent falls back to the green already used in the app (#1f6b52). */
+/* Shared RoleSync effects and feature styles. */
 
 :root {
-  --rs-accent: var(--accent, #1f6b52);
-  --rs-accent-soft: rgba(31, 107, 82, 0.12);
+  --rs-accent: var(--brand, #1f6b52);
+  --rs-accent-soft: rgba(31, 107, 82, 0.08);
   --rs-border: rgba(20, 30, 25, 0.12);
   --rs-surface: var(--surface, #ffffff);
   --rs-muted: rgba(20, 30, 25, 0.62);
@@ -13,11 +11,9 @@
 
 /* ---------- scroll reveal ---------- */
 .reveal {
-  opacity: 0;
-  transform: translateY(26px);
-  transition:
-    opacity 0.7s var(--rs-ease),
-    transform 0.7s var(--rs-ease);
+  opacity: 1;
+  transform: none;
+  transition: none;
 }
 .reveal.in-view {
   opacity: 1;
@@ -36,7 +32,7 @@
   display: block;
   height: 100%;
   transform-origin: left;
-  background: linear-gradient(90deg, var(--rs-accent), #3fb68b);
+  background: var(--rs-accent);
   transition: transform 0.1s linear;
 }
 
@@ -46,43 +42,17 @@
   overflow: hidden;
 }
 .hero-glow {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  background: radial-gradient(
-    420px circle at var(--mx, 70%) var(--my, 30%),
-    rgba(63, 182, 139, 0.22),
-    transparent 70%
-  );
-  transition: background-position 0.2s;
+  display: none;
 }
 .hero-grid {
   position: relative;
   z-index: 1;
 }
 .home-hero h1 {
-  background: linear-gradient(
-    100deg,
-    currentColor 30%,
-    var(--rs-accent) 60%,
-    #3fb68b 80%,
-    currentColor
-  );
-  background-size: 220% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  animation: rs-shine 7s ease-in-out infinite;
-}
-@keyframes rs-shine {
-  0%,
-  100% {
-    background-position: 100% 0;
-  }
-  50% {
-    background-position: 0 0;
-  }
+  color: var(--ink);
+  background: none;
+  -webkit-text-fill-color: currentColor;
+  animation: none;
 }
 
 .brand-kicker {
@@ -124,17 +94,17 @@
 .home-conversion button,
 .head-actions button {
   transition:
-    transform 0.25s var(--rs-ease),
-    box-shadow 0.25s var(--rs-ease);
+    color 0.18s ease,
+    background-color 0.18s ease,
+    border-color 0.18s ease;
 }
 .hero-actions button:hover,
 .home-conversion button:hover,
 .head-actions button:hover:not(:disabled) {
-  transform: translateY(-2px);
-  box-shadow: 0 10px 24px rgba(31, 107, 82, 0.22);
+  box-shadow: none;
 }
 .hero-actions button:active {
-  transform: translateY(0);
+  transform: none;
 }
 .hero-actions .ghost {
   display: inline-flex;
@@ -150,10 +120,7 @@
 }
 .hero-actions .ghost svg {
   width: 16px;
-  transition: transform 0.25s var(--rs-ease);
-}
-.hero-actions .ghost:hover svg {
-  transform: translateX(4px);
+  transition: color 0.18s ease;
 }
 
 /* ---------- 3D tilt + floating preview ---------- */
@@ -187,28 +154,9 @@
   border-radius: 50%;
   background: #2bb673;
   vertical-align: 1px;
-  animation: rs-pulse 1.8s ease-out infinite;
-}
-@keyframes rs-pulse {
-  0% {
-    box-shadow: 0 0 0 0 rgba(43, 182, 115, 0.6);
-  }
-  100% {
-    box-shadow: 0 0 0 10px rgba(43, 182, 115, 0);
-  }
 }
 .swap-in {
-  animation: rs-swap 0.55s var(--rs-ease) both;
-}
-@keyframes rs-swap {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
+  animation: none;
 }
 
 .preview-score {
@@ -233,7 +181,7 @@
 }
 
 .preview-skills span {
-  animation: rs-pop 0.45s var(--rs-ease) both;
+  animation: none;
 }
 .preview-skills .skill-missing {
   background: transparent;
@@ -330,14 +278,11 @@
   border-radius: 16px;
   background: var(--rs-surface);
   transition:
-    transform 0.35s var(--rs-ease),
-    box-shadow 0.35s var(--rs-ease),
-    border-color 0.3s;
+    background-color 0.18s ease,
+    border-color 0.18s ease;
 }
 .step:hover {
-  transform: translateY(-6px);
   border-color: var(--rs-accent);
-  box-shadow: 0 16px 34px rgba(31, 107, 82, 0.14);
 }
 .step > span {
   font-size: 2rem;
@@ -385,21 +330,10 @@
     box-shadow 0.35s var(--rs-ease);
 }
 .stack-card::after {
-  content: "";
-  position: absolute;
-  inset: auto -30% -60% auto;
-  width: 160px;
-  height: 160px;
-  border-radius: 50%;
-  background: var(--rs-accent-soft);
-  transition: transform 0.5s var(--rs-ease);
+  content: none;
 }
 .stack-card:hover {
-  transform: translateY(-6px);
-  box-shadow: 0 18px 38px rgba(31, 107, 82, 0.15);
-}
-.stack-card:hover::after {
-  transform: scale(1.8);
+  border-color: var(--rs-accent);
 }
 .stack-card > * {
   position: relative;
@@ -462,12 +396,6 @@
 .flow-arrow {
   align-self: center;
   color: var(--rs-accent);
-  animation: rs-nudge 1.6s ease-in-out infinite;
-}
-@keyframes rs-nudge {
-  50% {
-    transform: translateX(5px);
-  }
 }
 
 .team {
@@ -494,13 +422,10 @@
   border: 1px solid var(--rs-border);
   border-radius: 999px;
   background: var(--rs-surface);
-  transition:
-    transform 0.3s var(--rs-ease),
-    box-shadow 0.3s;
+  transition: border-color 0.18s ease;
 }
 .team-card:hover {
-  transform: translateY(-4px) scale(1.03);
-  box-shadow: 0 12px 26px rgba(31, 107, 82, 0.16);
+  border-color: var(--rs-accent);
 }
 .avatar {
   width: 40px;
@@ -508,7 +433,7 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: linear-gradient(135deg, var(--rs-accent), #3fb68b);
+  background: var(--rs-accent);
   color: #fff;
   font-weight: 700;
   font-size: 0.85rem;
@@ -520,13 +445,10 @@
 
 /* ---------- spec table / FAQ ---------- */
 .spec-table > div {
-  transition:
-    background 0.25s,
-    padding-left 0.25s var(--rs-ease);
+  transition: background-color 0.18s ease;
 }
 .spec-table > div:hover {
   background: var(--rs-accent-soft);
-  padding-left: 10px;
 }
 
 .faq {
@@ -605,13 +527,10 @@
 }
 
 .metric-row .stat-card {
-  transition:
-    transform 0.3s var(--rs-ease),
-    box-shadow 0.3s var(--rs-ease);
+  transition: border-color 0.18s ease;
 }
 .metric-row .stat-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 12px 26px rgba(31, 107, 82, 0.14);
+  border-color: var(--rs-accent);
 }
 .stat-card b {
   font-variant-numeric: tabular-nums;
@@ -756,14 +675,7 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, var(--rs-accent), #3fb68b);
-  transform-origin: left;
-  animation: rs-grow 0.9s var(--rs-ease) both;
-}
-@keyframes rs-grow {
-  from {
-    transform: scaleX(0);
-  }
+  background: var(--rs-accent);
 }
 
 .dashboard-search {
@@ -793,16 +705,13 @@
 }
 
 .row-in {
-  animation: rs-swap 0.45s var(--rs-ease) both;
+  animation: none;
 }
 .history-row {
-  transition:
-    background 0.2s,
-    transform 0.25s var(--rs-ease);
+  transition: background-color 0.18s ease;
 }
 .history-row:hover {
   background: var(--rs-accent-soft);
-  transform: translateX(3px);
 }
 
 .show-more {
@@ -923,11 +832,7 @@ header.scrolled {
 nav button {
   transition:
     color 0.2s,
-    background-color 0.2s,
-    transform 0.2s var(--rs-ease);
-}
-nav button:hover {
-  transform: translateY(-1px);
+    background-color 0.2s;
 }
 
 .page-enter {
@@ -944,7 +849,7 @@ nav button:hover {
   margin-top: 14px;
   display: grid;
   gap: 8px;
-  animation: rs-swap 0.4s var(--rs-ease) both;
+  animation: none;
 }
 .skills-detected small {
   color: var(--rs-muted);
@@ -955,33 +860,17 @@ nav button:hover {
   gap: 6px;
 }
 .skills-detected .chip {
-  animation: rs-pop 0.4s var(--rs-ease) both;
+  animation: none;
 }
 
 .drop {
   transition:
-    transform 0.25s var(--rs-ease),
     border-color 0.2s,
     background-color 0.2s;
 }
-.drop.drag {
-  transform: scale(1.015);
-}
 
 button.primary.is-busy {
-  background-image: linear-gradient(
-    110deg,
-    transparent 30%,
-    rgba(255, 255, 255, 0.28) 50%,
-    transparent 70%
-  );
-  background-size: 200% 100%;
-  animation: rs-sweep 1.2s linear infinite;
-}
-@keyframes rs-sweep {
-  to {
-    background-position: -200% 0;
-  }
+  background-image: none;
 }
 
 .circle {
@@ -1012,12 +901,10 @@ button.primary.is-busy {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, var(--rs-accent), #3fb68b);
-  transform-origin: left;
-  animation: rs-grow 1s var(--rs-ease) both;
+  background: var(--rs-accent);
 }
 .chip {
-  animation: rs-pop 0.4s var(--rs-ease) both;
+  animation: none;
 }
 
 .app-footer {

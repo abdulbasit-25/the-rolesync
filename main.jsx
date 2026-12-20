@@ -43,6 +43,7 @@ import {
   isKnownRoute,
   roleMismatch,
   routeForPath,
+  workspacePathForRoute,
 } from "./route-guard";
 import { extractCareerProfile } from "./career";
 import { createSavedJobsStore, loadSavedJobs } from "./saved-jobs";
@@ -79,6 +80,7 @@ export function App({
   embedded = false,
   onNavigate,
   onOpenJob,
+  profileId: selectedProfileId,
 }) {
   const [cv, setCV] = useState(""),
     [jd, setJD] = useState(""),
@@ -96,7 +98,9 @@ export function App({
   const [scrolled, setScrolled] = useState(false);
   const [account, setAccount] = useState(null);
   const [accountLoading, setAccountLoading] = useState(true);
-  const [activeProfileId, setActiveProfileId] = useState("");
+  const [activeProfileId, setActiveProfileId] = useState(
+    selectedProfileId || "",
+  );
   const [accountMode, setAccountMode] = useState("login");
   const toastTimer = useRef();
   const detected = useMemo(() => skills(cv), [cv]);
@@ -108,6 +112,10 @@ export function App({
   useEffect(() => {
     go(initialTab);
   }, [initialTab]);
+  useEffect(() => {
+    if (selectedProfileId !== undefined)
+      setActiveProfileId(selectedProfileId);
+  }, [selectedProfileId]);
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
     onScroll();
@@ -141,7 +149,11 @@ export function App({
           api
             .careerProfiles()
             .then((result) => {
-              setActiveProfileId(result.profiles?.[0]?.id || "");
+              if (selectedProfileId === undefined) {
+                setActiveProfileId(
+                  (current) => current || result.profiles?.[0]?.id || "",
+                );
+              }
             })
             .catch(() => setActiveProfileId(""));
         }
@@ -1128,48 +1140,9 @@ function AppRouter() {
     <AuthenticatedShell
       user={user}
       page={page}
-      onNavigate={(route, path) => {
-        if (path) {
-          navigate(path);
-          return;
-        }
-        const routes = {
-          dashboard: "/dashboard",
-          "career-profiles": "/career-profiles",
-          analyzer: "/analyzer",
-          discover: "/discover",
-          "job-intelligence": "/job-intelligence",
-          roadmap: "/roadmap",
-          "resume-evolution": "/resume-evolution",
-          applications: "/applications",
-          interviews: "/interviews",
-          recruiter: "/recruiter",
-          admin: "/admin",
-          "recruiter-dashboard": "/recruiter/dashboard",
-          "recruiter-jobs": "/recruiter/jobs",
-          "recruiter-jobs-new": "/recruiter/jobs/new",
-          "recruiter-applicants": "/recruiter/applicants",
-          "recruiter-interviews": "/recruiter/interviews",
-          "recruiter-company": "/recruiter/company",
-          "recruiter-analytics": "/recruiter/analytics",
-          "recruiter-notifications": "/recruiter/notifications",
-          "recruiter-settings": "/recruiter/settings",
-          "candidate-dashboard": "/candidate/dashboard",
-          "candidate-profile": "/candidate/profile",
-          "candidate-resumes": "/candidate/resumes",
-          "candidate-jobs": "/candidate/jobs",
-          "candidate-job-analysis": "/candidate/job-analysis",
-          "candidate-saved-jobs": "/candidate/saved-jobs",
-          "candidate-applications": "/candidate/applications",
-          "candidate-career-gap": "/candidate/career-gap",
-          "candidate-roadmap": "/candidate/roadmap",
-          "candidate-resume-evolution": "/candidate/resume-evolution",
-          "candidate-interview-prep": "/candidate/interview-prep",
-          "candidate-notifications": "/candidate/notifications",
-          "candidate-settings": "/candidate/settings",
-        };
-        navigate(routes[route] || dashboardForRole(user.role));
-      }}
+      onNavigate={(route, path) =>
+        navigate(path || workspacePathForRoute(user.role, route))
+      }
       onLogout={logout}
       AppComponent={App}
     />

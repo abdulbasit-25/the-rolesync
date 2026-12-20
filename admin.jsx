@@ -6,6 +6,7 @@ import {
   ChevronRight,
   FileText,
   Gauge,
+  LogOut,
   Menu,
   Settings,
   ShieldCheck,
@@ -17,14 +18,29 @@ import { formatLabel } from "./format-label";
 import "./admin.css";
 
 const ADMIN_NAV = [
-  ["overview", "Overview", Gauge, "/dashboard"],
-  ["users", "User Management", Users, "/admin/users"],
-  ["recruiters", "Recruiter Management", ShieldCheck, "/admin/recruiters"],
-  ["jobs", "Job Management", BriefcaseBusiness, "/admin/jobs"],
-  ["applications", "Application Management", FileText, "/admin/applications"],
-  ["analytics", "Reports & Analytics", Activity, "/admin/analytics"],
-  ["audit", "Audit Logs", FileText, "/admin/audit-logs"],
-  ["settings", "System Settings", Settings, "/admin/settings"],
+  ["Overview", [["overview", "Overview", Gauge, "/dashboard"]]],
+  [
+    "People",
+    [
+      ["users", "User management", Users, "/admin/users"],
+      ["recruiters", "Recruiter management", ShieldCheck, "/admin/recruiters"],
+    ],
+  ],
+  [
+    "Hiring",
+    [
+      ["jobs", "Job management", BriefcaseBusiness, "/admin/jobs"],
+      ["applications", "Applications", FileText, "/admin/applications"],
+    ],
+  ],
+  [
+    "Operations",
+    [
+      ["analytics", "Reports and analytics", Activity, "/admin/analytics"],
+      ["audit", "Audit logs", FileText, "/admin/audit-logs"],
+      ["settings", "System settings", Settings, "/admin/settings"],
+    ],
+  ],
 ];
 
 function ErrorState({ error, retry }) {
@@ -455,13 +471,17 @@ function ApplicationManagement() {
   const [data, setData] = useState({ applications: [], pagination: null });
   const [params, setParams] = useState({ page: 1, limit: 25, search: "", status: "" });
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
 
   async function load(next = params) {
+    setLoading(true);
     try {
       setData(await api.adminApplicationsPage(next));
       setError("");
     } catch (caught) {
       setError(caught.message || "Could not load applications.");
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -488,7 +508,11 @@ function ApplicationManagement() {
             <span>{item.recruiter?.name || "No recruiter"}</span>
             <span>{new Date(item.appliedAt).toLocaleDateString()}</span>
           </div>
-        )) : <p>No applications match these filters.</p>}
+        )) : error ? null : loading ? (
+          <p>Loading applications...</p>
+        ) : (
+          <p>No applications match these filters.</p>
+        )}
       </div>
       <Pagination pagination={data.pagination} onPage={(page) => {
         const next = { ...params, page };
@@ -667,7 +691,8 @@ export function AdminLayout({ user, page, onNavigate, onLogout }) {
   const [collapsed, setCollapsed] = useState(false);
   const active = page === "dashboard" || page === "overview" ? "overview" : page;
   const title =
-    ADMIN_NAV.find(([route]) => route === active)?.[1] || "Admin workspace";
+    ADMIN_NAV.flatMap(([, items]) => items).find(([route]) => route === active)?.[1] ||
+    "Admin workspace";
 
   function navigate(route, path) {
     setOpen(false);
@@ -678,30 +703,60 @@ export function AdminLayout({ user, page, onNavigate, onLogout }) {
     <div className={`admin-layout ${collapsed ? "collapsed" : ""}`}>
       <aside className={open ? "admin-sidebar open" : "admin-sidebar"}>
         <div className="admin-brand"><span>RS</span><b>RoleSync Admin</b></div>
-        <button className="admin-collapse" onClick={() => setCollapsed((value) => !value)}>
+        <button
+          className="admin-collapse"
+          aria-label={collapsed ? "Expand navigation" : "Collapse navigation"}
+          aria-expanded={!collapsed}
+          title={collapsed ? "Expand navigation" : "Collapse navigation"}
+          onClick={() => setCollapsed((value) => !value)}
+        >
           {collapsed ? <ChevronRight /> : <ChevronLeft />}
         </button>
-        <button className="admin-sidebar-close" onClick={() => setOpen(false)}><X /></button>
-        <nav>
-          {ADMIN_NAV.map(([route, label, Icon, path]) => (
-            <button
-              key={route}
-              className={active === route ? "active" : ""}
-              onClick={() => navigate(route, path)}
-            >
-              <Icon /><span>{label}</span>
-            </button>
+        <button
+          className="admin-sidebar-close"
+          aria-label="Close navigation"
+          onClick={() => setOpen(false)}
+        >
+          <X />
+        </button>
+        <nav aria-label="Admin workspace">
+          {ADMIN_NAV.map(([section, items]) => (
+            <section className="admin-nav-group" key={section}>
+              <span className="admin-nav-label">{section}</span>
+              {items.map(([route, label, Icon, path]) => (
+                <button
+                  key={route}
+                  className={active === route ? "active" : ""}
+                  aria-current={active === route ? "page" : undefined}
+                  title={label}
+                  onClick={() => navigate(route, path)}
+                >
+                  <Icon aria-hidden="true" />
+                  <span>{label}</span>
+                </button>
+              ))}
+            </section>
           ))}
         </nav>
         <div className="admin-account">
           <b>{user.name}</b>
           <span>{user.email}</span>
-          <button onClick={onLogout}>Logout</button>
+          <button aria-label="Log out" title="Log out" onClick={onLogout}>
+            <LogOut aria-hidden="true" />
+            <span>Log out</span>
+          </button>
         </div>
       </aside>
       <div className="admin-workspace-shell">
         <header className="admin-header">
-          <button className="admin-mobile-menu" onClick={() => setOpen(true)}><Menu /></button>
+          <button
+            className="admin-mobile-menu"
+            aria-label="Open navigation"
+            aria-expanded={open}
+            onClick={() => setOpen(true)}
+          >
+            <Menu />
+          </button>
           <div>
             <span>Platform Administrator / {title}</span>
             <h1>{title}</h1>

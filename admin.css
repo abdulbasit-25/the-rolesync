@@ -1,28 +1,28 @@
 /* RoleSync admin — visual refresh (CSS only, class names unchanged) */
 
 .admin-layout {
-  --bg: #f7f8fa;
+  --bg: #f6f6f4;
   --surface: #ffffff;
-  --ink: #0f172a;
-  --ink-2: #475467;
-  --ink-3: #8792a2;
-  --line: #e6e8ec;
-  --line-soft: #f0f2f5;
-  --accent: #2457f5;
-  --accent-ink: #1a43c7;
-  --accent-soft: #eef2ff;
-  --side: #0f172a;
-  --side-line: #243044;
-  --side-ink: #a7b1c2;
+  --ink: #191a1b;
+  --ink-2: #51545a;
+  --ink-3: #73777b;
+  --line: #e3e3df;
+  --line-soft: #f0f0ed;
+  --accent: #92572c;
+  --accent-ink: #75431f;
+  --accent-soft: #f6eee7;
+  --side: #191c1e;
+  --side-line: #323638;
+  --side-ink: #babbb7;
   --bad: #b42318;
   --bad-soft: #fdecea;
   --ok: #067647;
-  --radius: 10px;
-  --radius-sm: 7px;
-  --ring: 0 0 0 3px rgb(36 87 245 / 0.2);
+  --radius: 12px;
+  --radius-sm: 8px;
+  --ring: 0 0 0 3px rgb(146 87 44 / 0.2);
 
   display: grid;
-  grid-template-columns: 280px minmax(0, 1fr);
+  grid-template-columns: 264px minmax(0, 1fr);
   min-height: 100vh;
   background: var(--bg);
   color: var(--ink);
@@ -62,6 +62,8 @@
   display: flex;
   flex-direction: column;
   height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
   padding: 20px 12px 14px;
   background: var(--side);
   color: #fff;
@@ -98,8 +100,22 @@
   flex-direction: column;
   flex: 1;
   min-height: 0;
-  gap: 2px;
-  overflow: visible;
+  gap: 16px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--side-line) transparent;
+}
+.admin-nav-group {
+  display: grid;
+  gap: 4px;
+}
+.admin-nav-label {
+  padding: 4px 12px;
+  color: var(--side-ink);
+  font-size: 0.75rem;
+  line-height: 1.25;
 }
 .admin-sidebar nav button,
 .admin-account button {
@@ -108,8 +124,8 @@
   align-items: center;
   gap: 11px;
   width: 100%;
-  min-height: 40px;
-  padding: 9px 12px;
+  min-height: 36px;
+  padding: 7px 12px;
   border: 0;
   border-radius: var(--radius-sm);
   background: transparent;
@@ -145,10 +161,10 @@
   bottom: 8px;
   width: 3px;
   border-radius: 0 3px 3px 0;
-  background: #6c8cff;
+  background: #d6a77f;
 }
 .admin-sidebar nav button.active svg {
-  color: #8fa8ff;
+  color: #dfa979;
 }
 
 /* Collapse toggle (visible on desktop) */
@@ -170,7 +186,7 @@
   transition: background 0.15s ease;
 }
 .admin-collapse:hover {
-  background: #1b2740;
+  background: #25292b;
 }
 .admin-collapse svg {
   width: 14px;
@@ -210,6 +226,15 @@
   color: var(--side-ink);
   justify-content: center;
 }
+.admin-account button svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.admin-account button span {
+  margin: 0;
+  font-size: inherit;
+}
 .admin-account button:hover {
   background: rgb(255 255 255 / 0.06);
   color: #fff;
@@ -226,6 +251,7 @@
 }
 .admin-layout.collapsed .admin-brand b,
 .admin-layout.collapsed .admin-sidebar nav span,
+.admin-layout.collapsed .admin-nav-label,
 .admin-layout.collapsed .admin-account b,
 .admin-layout.collapsed .admin-account span {
   display: none;
@@ -234,6 +260,12 @@
   justify-content: center;
   padding-left: 0;
   padding-right: 0;
+}
+.admin-layout.collapsed .admin-sidebar nav {
+  gap: 8px;
+}
+.admin-layout.collapsed .admin-nav-group {
+  gap: 2px;
 }
 .admin-layout.collapsed .admin-sidebar nav button.active::before {
   left: -10px;
@@ -245,10 +277,6 @@
 .admin-layout.collapsed .admin-account button {
   padding: 8px 0;
   font-size: 0;
-}
-.admin-layout.collapsed .admin-account button::after {
-  content: "⏻";
-  font-size: 1rem;
 }
 
 /* ---------- Header ---------- */
@@ -263,9 +291,7 @@
   align-items: center;
   min-height: 72px;
   padding: 0 32px;
-  background: rgb(255 255 255 / 0.85);
-  backdrop-filter: saturate(1.4) blur(10px);
-  -webkit-backdrop-filter: saturate(1.4) blur(10px);
+  background: var(--surface);
   border-bottom: 1px solid var(--line);
 }
 .admin-header span {
@@ -277,8 +303,8 @@
 .admin-header h1 {
   margin: 2px 0 0;
   font-size: 1.2rem;
-  font-weight: 650;
-  letter-spacing: -0.02em;
+  font-weight: 550;
+  letter-spacing: -0.01em;
 }
 .admin-workspace-shell main {
   max-width: 1440px;
@@ -301,8 +327,8 @@
 .admin-page-head h1 {
   margin: 4px 0;
   font-size: 1.75rem;
-  font-weight: 650;
-  letter-spacing: -0.03em;
+  font-weight: 550;
+  letter-spacing: -0.02em;
   line-height: 1.2;
 }
 .admin-page-head p {
@@ -656,9 +682,7 @@
 .admin-skeleton {
   min-height: 140px;
   border-radius: var(--radius);
-  background: linear-gradient(90deg, #eceff3, #f7f8fa, #eceff3);
-  background-size: 200% 100%;
-  animation: admin-shimmer 1.3s infinite;
+  background: #eeefec;
 }
 .admin-success {
   margin: 0;
@@ -720,14 +744,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-@keyframes admin-shimmer {
-  from {
-    background-position: 200% 0;
-  }
-  to {
-    background-position: -200% 0;
-  }
-}
 @keyframes admin-drawer {
   from {
     transform: translateX(24px);
@@ -746,23 +762,34 @@
     transition: none !important;
   }
 
-  @media (max-height: 720px) {
-    .admin-sidebar {
-      padding-top: 12px;
-      padding-bottom: 10px;
-    }
-    .admin-brand {
-      margin-bottom: 16px;
-    }
-    .admin-sidebar nav button,
-    .admin-account button {
-      min-height: 34px;
-      padding-top: 6px;
-      padding-bottom: 6px;
-    }
-    .admin-account {
-      padding-top: 10px;
-    }
+}
+
+@media (max-height: 720px) and (min-width: 901px) {
+  .admin-sidebar {
+    padding-top: 12px;
+    padding-bottom: 10px;
+  }
+  .admin-brand {
+    margin-bottom: 16px;
+  }
+  .admin-sidebar nav {
+    gap: 8px;
+  }
+  .admin-nav-group {
+    gap: 2px;
+  }
+  .admin-nav-label {
+    padding-top: 2px;
+    padding-bottom: 2px;
+  }
+  .admin-sidebar nav button,
+  .admin-account button {
+    min-height: 34px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+  .admin-account {
+    padding-top: 10px;
   }
 }
 
@@ -782,7 +809,7 @@
     z-index: 40;
     left: 0;
     top: 0;
-    width: 280px;
+    width: min(280px, calc(100vw - 40px));
     transform: translateX(-100%);
     transition: transform 0.2s ease;
   }
@@ -793,6 +820,7 @@
   /* undo collapsed styles inside the mobile drawer */
   .admin-layout.collapsed .admin-brand b,
   .admin-layout.collapsed .admin-sidebar nav span,
+  .admin-layout.collapsed .admin-nav-label,
   .admin-layout.collapsed .admin-account b,
   .admin-layout.collapsed .admin-account span {
     display: revert;
@@ -806,8 +834,8 @@
     font-size: inherit;
     padding: 8px 10px;
   }
-  .admin-layout.collapsed .admin-account button::after {
-    content: none;
+  .admin-layout.collapsed .admin-account button span {
+    display: inline;
   }
   .admin-collapse {
     display: none;

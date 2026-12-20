@@ -22,16 +22,16 @@ const PLATFORM_CSS = `
 .platform-page,
 .platform-panel,
 .platform-dashboard {
-  --pf-accent: var(--accent, #2457f5);
-  --pf-accent-ink: var(--accent-ink, #1a43c7);
-  --pf-accent-soft: var(--accent-soft, #eef2ff);
-  --pf-bg: #f7f8fa;
+  --pf-accent: var(--brand, #1f6b52);
+  --pf-accent-ink: var(--brand-dark, #0f3026);
+  --pf-accent-soft: #e7f2ed;
+  --pf-bg: #f5f7f5;
   --pf-surface: #ffffff;
-  --pf-ink: #0f172a;
-  --pf-ink-2: #475467;
-  --pf-ink-3: #8792a2;
-  --pf-line: #e6e8ec;
-  --pf-line-soft: #f0f2f5;
+  --pf-ink: #17221d;
+  --pf-ink-2: #56635d;
+  --pf-ink-3: #6d7872;
+  --pf-line: #dbe2de;
+  --pf-line-soft: #edf1ee;
   --pf-ok: #067647;
   --pf-ok-soft: #e7f6ee;
   --pf-warn: #93370d;
@@ -40,9 +40,9 @@ const PLATFORM_CSS = `
   --pf-bad-soft: #fdecea;
   --pf-info: #175cd3;
   --pf-info-soft: #e8f1ff;
-  --pf-radius: 10px;
-  --pf-radius-sm: 7px;
-  --pf-ring: 0 0 0 3px rgb(36 87 245 / 0.2);
+  --pf-radius: 12px;
+  --pf-radius-sm: 8px;
+  --pf-ring: 0 0 0 3px rgb(31 107 82 / 0.18);
   font-family: inherit;
   color: var(--pf-ink);
 }
@@ -468,25 +468,22 @@ const PLATFORM_CSS = `
   gap: clamp(32px, 6vw, 80px);
   align-items: center;
   max-width: 1040px;
-  min-height: calc(100vh - 160px);
+  min-height: calc(100vh - 280px);
   margin: 0 auto;
 }
 .platform-auth .brand-kicker {
   display: inline-flex;
   align-items: center;
-  padding: 5px 12px;
-  border: 1px solid var(--pf-line);
-  border-radius: 99px;
-  background: var(--pf-surface);
-  color: var(--pf-ink-2);
-  font-size: 0.85rem;
+  padding: 0;
+  color: var(--pf-accent);
+  font-size: 0.82rem;
   font-weight: 500;
 }
 .platform-auth h1 {
   margin: 18px 0 12px;
   font-size: clamp(2rem, 4.4vw, 3.1rem);
-  font-weight: 700;
-  letter-spacing: -0.04em;
+  font-weight: 600;
+  letter-spacing: -0.02em;
   line-height: 1.05;
 }
 .platform-auth > div:first-child > p {
@@ -524,9 +521,9 @@ const PLATFORM_CSS = `
   gap: 20px;
   padding: 28px;
   border: 1px solid var(--pf-line);
-  border-radius: 18px;
+  border-radius: 16px;
   background: var(--pf-surface);
-  box-shadow: 0 24px 48px -24px rgb(15 23 42 / 0.18);
+  box-shadow: 0 8px 24px rgb(23 34 29 / 0.07);
 }
 .platform-auth-box .platform-form {
   grid-template-columns: 1fr;
@@ -1119,7 +1116,10 @@ function namesMatch(a, b) {
   return normalize(a) === normalize(b);
 }
 
-export function CareerProfileWorkspace({ onProfileChange }) {
+export function CareerProfileWorkspace({
+  onProfileChange,
+  selectedProfileId = "",
+}) {
   const [profiles, setProfiles] = useState([]);
   const [selectedId, setSelectedId] = useState("");
   const [form, setForm] = useState(emptyProfileForm);
@@ -1154,9 +1154,11 @@ export function CareerProfileWorkspace({ onProfileChange }) {
       const result = await api.careerProfiles();
       const items = result.profiles || [];
       setProfiles(items);
-      if (items.length) {
-        setForm(profileToForm(items[0]));
-        await loadProfileData(items[0].id);
+      const selected =
+        items.find((profile) => profile.id === selectedProfileId) || items[0];
+      if (selected) {
+        setForm(profileToForm(selected));
+        await loadProfileData(selected.id);
       }
     } catch (caught) {
       setError(caught.message || "Could not load career profiles.");
@@ -1166,6 +1168,16 @@ export function CareerProfileWorkspace({ onProfileChange }) {
   useEffect(() => {
     loadProfiles();
   }, []);
+
+  useEffect(() => {
+    if (
+      selectedProfileId &&
+      selectedProfileId !== selectedId &&
+      profiles.some((profile) => profile.id === selectedProfileId)
+    ) {
+      selectProfile(selectedProfileId);
+    }
+  }, [selectedProfileId, selectedId, profiles]);
 
   function change(event) {
     setForm((current) => ({
@@ -2021,7 +2033,7 @@ export function Account({
           <ul className="platform-benefits">
             <li>
               <ShieldCheck />
-              Your information stays under your control
+              Choose whether to save résumé text online
             </li>
             <li>
               <Target />

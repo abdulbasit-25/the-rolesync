@@ -3,12 +3,14 @@ import {
   Bell,
   BriefcaseBusiness,
   ChartNoAxesColumn,
-  ChevronDown,
   CircleUserRound,
   FileText,
   Gauge,
   Menu,
+  MessagesSquare,
   Plus,
+  ScanLine,
+  Route,
   Search,
   Settings,
   Sparkles,
@@ -24,41 +26,90 @@ import { rankJobs } from "./ranking";
 import "./role-workspaces.css";
 
 const RECRUITER_NAV = [
-  ["dashboard", "Overview", Gauge],
-  ["jobs", "My Jobs", BriefcaseBusiness],
-  ["jobs-new", "Create Job", Plus],
-  ["applicants", "Applicants", Users],
-  ["interviews", "Interviews", Bell],
-  ["company", "Company Profile", CircleUserRound],
-  ["analytics", "Hiring Analytics", ChartNoAxesColumn],
-  ["notifications", "Notifications", Bell],
-  ["settings", "Account Settings", Settings],
+  ["Workspace", [["dashboard", "Overview", Gauge]]],
+  [
+    "Hiring",
+    [
+      ["jobs", "My jobs", BriefcaseBusiness],
+      ["jobs-new", "Create job", Plus],
+      ["applicants", "Applicants", Users],
+      ["interviews", "Interviews", Bell],
+    ],
+  ],
+  [
+    "Company",
+    [
+      ["company", "Company profile", CircleUserRound],
+      ["analytics", "Hiring analytics", ChartNoAxesColumn],
+    ],
+  ],
+  [
+    "Account",
+    [
+      ["notifications", "Notifications", Bell],
+      ["settings", "Account settings", Settings],
+    ],
+  ],
 ];
 
 const CANDIDATE_NAV = [
-  ["dashboard", "Overview", Gauge],
-  ["profile", "My Profile", CircleUserRound],
-  ["resumes", "My Resumes", FileText],
-  ["jobs", "Find Jobs", Search],
-  ["job-analysis", "Job Analysis", Sparkles],
-  ["saved-jobs", "Saved Jobs", BriefcaseBusiness],
-  ["applications", "My Applications", FileText],
-  ["career-gap", "Career Gap Analysis", Target],
-  ["roadmap", "Career Roadmap", Target],
-  ["resume-evolution", "Resume Evolution", FileText],
-  ["interview-prep", "Interview Preparation", Bell],
-  ["notifications", "Notifications", Bell],
-  ["settings", "Account Settings", Settings],
+  ["Workspace", [["dashboard", "Overview", Gauge]]],
+  ["Profile", [["profile", "Profile and resumes", CircleUserRound]]],
+  [
+    "Find work",
+    [
+      ["jobs", "Find jobs", Search],
+      ["saved-jobs", "Saved jobs", BriefcaseBusiness],
+      ["applications", "Applications", FileText],
+    ],
+  ],
+  [
+    "Career tools",
+    [
+      ["resume-analysis", "Resume analysis", ScanLine],
+      ["job-analysis", "Job analysis", Sparkles],
+      ["career-gap", "Career gap", Target],
+      ["roadmap", "Career roadmap", Route],
+      ["resume-evolution", "Resume evolution", FileText],
+      ["interview-prep", "Interview preparation", MessagesSquare],
+    ],
+  ],
+  [
+    "Account",
+    [
+      ["notifications", "Notifications", Bell],
+      ["settings", "Account settings", Settings],
+    ],
+  ],
 ];
 
-function WorkspaceLayout({ user, role, page, onNavigate, onLogout, children }) {
+function WorkspaceLayout({
+  user,
+  role,
+  page,
+  onNavigate,
+  onLogout,
+  children,
+  profiles = [],
+  profileId = "",
+  loadingProfiles = false,
+  profileError = "",
+  onProfileChange,
+}) {
   const [open, setOpen] = useState(false);
   const nav = role === "recruiter" ? RECRUITER_NAV : CANDIDATE_NAV;
-  const title = nav.find(([route]) => route === page)?.[1] || "Workspace";
+  const navItems = nav.flatMap(([, items]) => items);
+  const title = navItems.find(([route]) => route === page)?.[1] || "Workspace";
   return (
     <div className={`role-workspace ${role}`}>
       <aside className={open ? "role-sidebar open" : "role-sidebar"}>
-        <button className="role-brand" onClick={() => onNavigate("dashboard")}>
+        <button
+          className="role-brand"
+          onClick={() => {
+            setOpen(false);
+            onNavigate("dashboard");
+          }}
+        >
           <span>RS</span>
           <b>RoleSync</b>
         </button>
@@ -69,34 +120,50 @@ function WorkspaceLayout({ user, role, page, onNavigate, onLogout, children }) {
         >
           <X />
         </button>
-        <nav>
-          {nav.map(([route, label, Icon]) => (
-            <button
-              key={route}
-              className={page === route ? "active" : ""}
-              onClick={() => {
-                setOpen(false);
-                onNavigate(route);
-              }}
-            >
-              <Icon />
-              <span>{label}</span>
-            </button>
+        <nav aria-label={`${role} workspace`}>
+          {nav.map(([section, items]) => (
+            <section className="role-nav-group" key={section}>
+              <span className="role-nav-label">{section}</span>
+              {items.map(([route, label, Icon]) => (
+                <button
+                  key={route}
+                  className={page === route ? "active" : ""}
+                  aria-current={page === route ? "page" : undefined}
+                  title={label}
+                  onClick={() => {
+                    setOpen(false);
+                    onNavigate(route);
+                  }}
+                >
+                  <Icon aria-hidden="true" />
+                  <span>{label}</span>
+                </button>
+              ))}
+            </section>
           ))}
         </nav>
-        <div className="role-account">
+        <button
+          className="role-account"
+          type="button"
+          aria-label="Open account settings"
+          onClick={() => {
+            setOpen(false);
+            onNavigate("settings");
+          }}
+        >
           <CircleUserRound />
           <div>
             <b>{user.name}</b>
             <span>{role === "recruiter" ? "Recruiter" : "Job seeker"}</span>
           </div>
-          <ChevronDown />
-        </div>
+          <Settings />
+        </button>
       </aside>
       <div className="role-main">
         <header className="role-header">
           <button
             className="role-mobile-menu"
+            aria-expanded={open}
             onClick={() => setOpen(true)}
             aria-label="Open navigation"
           >
@@ -110,6 +177,32 @@ function WorkspaceLayout({ user, role, page, onNavigate, onLogout, children }) {
             </span>
             <h1>{title}</h1>
           </div>
+          {role === "candidate" && (
+            <label className="role-active-profile">
+              <span>Active profile</span>
+              <select
+                aria-label="Active career profile"
+                value={profileId}
+                onChange={(event) => onProfileChange(event.target.value)}
+                disabled={loadingProfiles || !profiles.length}
+              >
+                {profiles.length ? (
+                  profiles.map((profile) => (
+                    <option key={profile.id} value={profile.id}>
+                      {profile.name}
+                    </option>
+                  ))
+                ) : (
+                  <option value="">No profile available</option>
+                )}
+              </select>
+              {profileError && (
+                <span className="role-profile-error" role="alert">
+                  {profileError}
+                </span>
+              )}
+            </label>
+          )}
           <button className="role-logout" onClick={onLogout}>
             Log out
           </button>
@@ -1408,7 +1501,11 @@ function CandidateNotifications() {
   );
 }
 
-function CandidateJobDetail({ jobId, onNavigate }) {
+function CandidateJobDetail({
+  jobId,
+  onNavigate,
+  selectedProfileId = "",
+}) {
   const [job, setJob] = useState(null);
   const [profile, setProfile] = useState(null);
   const [profileId, setProfileId] = useState("");
@@ -1425,7 +1522,12 @@ function CandidateJobDetail({ jobId, onNavigate }) {
         api.jobDetail(jobId),
         api.careerProfiles(),
       ]);
-      const firstProfile = profileResult.profiles?.[0] || null;
+      const firstProfile =
+        profileResult.profiles?.find(
+          (item) => item.id === selectedProfileId,
+        ) ||
+        profileResult.profiles?.[0] ||
+        null;
       setJob(jobResult);
       setProfile(firstProfile);
       setProfileId(firstProfile?.id || "");
@@ -1438,7 +1540,7 @@ function CandidateJobDetail({ jobId, onNavigate }) {
 
   useEffect(() => {
     load();
-  }, [jobId]);
+  }, [jobId, selectedProfileId]);
 
   const rankingProfile = useMemo(() => {
     const experienceText = (profile?.experience || [])
@@ -1590,27 +1692,67 @@ export function CandidateWorkspace({
   AppComponent,
 }) {
   const [profileId, setProfileId] = useState("");
+  const [profiles, setProfiles] = useState([]);
+  const [loadingProfiles, setLoadingProfiles] = useState(true);
+  const [profileError, setProfileError] = useState("");
   const jobDetailMatch = window.location.pathname.match(
     /^\/candidate\/jobs\/([^/]+)$/,
   );
   useEffect(() => {
     api
       .careerProfiles()
-      .then((result) => setProfileId(result.profiles?.[0]?.id || ""))
-      .catch(() => setProfileId(""));
+      .then((result) => {
+        const items = result.profiles || [];
+        setProfiles(items);
+        setProfileId((current) =>
+          items.some((profile) => profile.id === current)
+            ? current
+            : items[0]?.id || "",
+        );
+        setProfileError("");
+      })
+      .catch((caught) => {
+        setProfileError(
+          caught.message || "Could not load career profiles.",
+        );
+      })
+      .finally(() => setLoadingProfiles(false));
   }, []);
+  function updateProfileId(id) {
+    setProfileId(id);
+    if (!id || profiles.some((profile) => profile.id === id)) return;
+    api
+      .careerProfiles()
+      .then((result) => {
+        setProfiles(result.profiles || []);
+        setProfileError("");
+      })
+      .catch((caught) => {
+        setProfileError(
+          caught.message || "Could not refresh career profiles.",
+        );
+      });
+  }
   let content;
   if (page === "dashboard")
     content = (
       <CandidateDashboard onNavigate={onNavigate} profileId={profileId} />
     );
   else if (page === "profile" || page === "resumes")
-    content = <CareerProfileWorkspace onProfileChange={setProfileId} />;
+    content = (
+      <CareerProfileWorkspace
+        selectedProfileId={profileId}
+        onProfileChange={updateProfileId}
+      />
+    );
+  else if (page === "resume-analysis")
+    content = <AppComponent embedded initialTab="Analyzer" profileId={profileId} />;
   else if (page === "jobs")
     content = (
       <AppComponent
         embedded
         initialTab="Discover Jobs"
+        profileId={profileId}
         onOpenJob={(job) =>
           onNavigate(
             "job-detail",
@@ -1623,11 +1765,14 @@ export function CandidateWorkspace({
     content = (
       <CandidateJobDetail
         jobId={jobDetailMatch?.[1] || ""}
+        selectedProfileId={profileId}
         onNavigate={onNavigate}
       />
     );
   else if (page === "saved-jobs")
-    content = <AppComponent embedded initialTab="Saved Jobs" />;
+    content = (
+      <AppComponent embedded initialTab="Saved Jobs" profileId={profileId} />
+    );
   else if (page === "applications")
     content = <JobSeekerTools onProfileChange={setProfileId} />;
   else if (page === "job-analysis")
@@ -1659,9 +1804,20 @@ export function CandidateWorkspace({
     <WorkspaceLayout
       user={user}
       role="candidate"
-      page={page === "job-detail" ? "jobs" : page}
+      page={
+        page === "job-detail"
+          ? "jobs"
+          : page === "resumes"
+            ? "profile"
+            : page
+      }
       onNavigate={onNavigate}
       onLogout={onLogout}
+      profiles={profiles}
+      profileId={profileId}
+      loadingProfiles={loadingProfiles}
+      profileError={profileError}
+      onProfileChange={setProfileId}
     >
       {content}
     </WorkspaceLayout>

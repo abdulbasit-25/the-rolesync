@@ -6,7 +6,7 @@ import "./navigation.css";
 
 export function PublicNavbar({ user, onNavigate }) {
   const [open, setOpen] = useState(false);
-  const action = user ? "Dashboard" : "Login";
+  const action = user ? "Dashboard" : "Sign in";
   return (
     <header className="public-navbar">
       <button className="public-brand" onClick={() => onNavigate("/")}>
@@ -61,11 +61,13 @@ export function PublicSite({
           start={() => onNavigate("/register")}
           demo={() =>
             document
-              .getElementById("project-details")
-              ?.scrollIntoView({ behavior: "smooth" })
-          }
-          account={(authMode) =>
-            onNavigate(authMode === "register" ? "/register" : "/login")
+              .getElementById("how-it-works")
+              ?.scrollIntoView({
+                behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
+                  .matches
+                  ? "auto"
+                  : "smooth",
+              })
           }
         />
       ) : (

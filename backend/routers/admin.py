@@ -46,6 +46,11 @@ def safe_user(item):
     return item
 
 
+def index_safe_user(users, item):
+    user_id = str(item["_id"])
+    users[user_id] = safe_user(item)
+
+
 @router.get("/overview")
 async def overview(admin=Depends(require_role("admin"))):
     logger.info("Admin overview request", extra={"admin_id": admin["_id"]})
@@ -481,7 +486,7 @@ async def applications(
             {"_id": {"$in": user_ids}},
             {"passwordHash": 0},
         ):
-            users[str(user["_id"])] = safe_user(user)
+            index_safe_user(users, user)
     if job_ids:
         async for job in d.jobs.find({"_id": {"$in": job_ids}}):
             jobs[str(job["_id"])] = public(job)
