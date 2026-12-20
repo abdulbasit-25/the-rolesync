@@ -92,7 +92,7 @@ At inference, [model.js](./model.js#L22):
 5. Maps unknown words to ID 1.
 6. Throws an input error if tokenization produces no tokens.
 
-The `filters` value is loaded and passed to `predictor`, but the current JavaScript encoder does not use it; inference uses its own hard-coded normalization rules. That creates a tokenizer-parity maintenance risk: the notebook’s archive filters and runtime rules can drift unless tested against each other.
+The browser vocabulary’s filter string is now consumed by the JavaScript tokenizer after the same cleanup steps as the notebook. Regression tests confirm the committed vocabulary matches the training vocabulary and that representative punctuation-heavy technical terms tokenize as expected. This verifies the current metadata and examples, but does not replace a full Python/PyTorch parity run.
 
 Training pads sequences to length 220 and uses `pack_padded_sequence` to ignore padding in the LSTM. Runtime processes only actual tokens rather than adding padding, which avoids running recurrent steps on padded positions. The output’s `truncated` flag is true if either original token sequence exceeds 220. The analyzer rejects a wholly missing input before inference; the model itself rejects an empty token sequence.
 
@@ -169,11 +169,11 @@ The distinction is explicit in the match report UI: [main.jsx](./main.jsx#L772) 
 
 1. The main React app creates one module Web Worker at module load ([main.jsx](./main.jsx#L74)).
 2. The analyzer posts the résumé and job description to that Worker.
-3. When no predictor is cached, the Worker fetches `/encoder.bin` and `/vocab.json`, validates successful HTTP responses, constructs the predictor, and retains it in the module-level `infer` variable ([worker.js](./worker.js#L3)).
-4. Later sequential messages reuse the in-memory predictor. The `infer` guard does not cache an in-progress load promise, so simultaneous first messages could trigger duplicate asset fetches.
+3. When no predictor is cached, the Worker fetches `/encoder.bin` and `/vocab.json`, validates the responses, constructs the predictor, and retains it in memory ([worker.js](./worker.js#L1), [model-loader.js](./model-loader.js)).
+4. Concurrent first messages now share the same in-progress asset-load promise. A failed load clears that promise so a later request can retry.
 5. The custom JavaScript performs inference with `Float32Array` and ordinary JavaScript loops in the Worker.
 
-This is browser-side, CPU JavaScript inference. No WebGPU, WebGL, browser ML runtime, GPU acceleration, or server inference is used. It does not require access to a third-party ML API. The first inference does require the application server to serve the static model files; there is no explicit service-worker offline cache or inference-result memoization. Analyzer history is separately written to localStorage. The single Worker keeps the synchronous matrix/recurrent loops off the UI thread; its JavaScript event loop runs inference work serially. There is no explicit request-ID/cancellation mechanism.
+This is browser-side, CPU JavaScript inference. No WebGPU, WebGL, browser ML runtime, GPU acceleration, or server inference is used. It does not require access to a third-party ML API. The first inference does require the application server to serve the static model files; there is no explicit service-worker offline cache or inference-result memoization. Analyzer history is separately written to localStorage. The single Worker keeps the synchronous matrix/recurrent loops off the UI thread; its JavaScript event loop runs inference work serially. There is no explicit request-ID/cancellation mechanism. The Worker’s result now carries a SHA-256 fingerprint of the exact weights and vocabulary assets as `modelVersion`, and the account analysis metadata persists it.
 
 ## 11. Frontend and database integration
 
@@ -226,6 +226,8 @@ The notebook contains saved output from an evaluation of the existing archive mo
 These figures are embedded notebook outputs (cells 11 and 17), not a test run during this audit. The test is balanced and the notebook reports no exact repeated job descriptions between splits. The notebook evaluation function computes and saves a confusion matrix to its run results directory, but that generated JSON/PNG is not included in the repository.
 
 I found no ROC-AUC, calibration curve/error, threshold analysis, confidence reliability, subgroup/fairness report, human review study, or real hiring-outcome evaluation. No conclusion about real-world accuracy or suitability follows from the reported pair-classification accuracy alone.
+
+There is an unresolved artifact-lineage discrepancy: notebook cell 19 records its sample as Weak at 78.9% confidence, while the currently committed browser assets produce Weak at 98.4% on the same text. A separate NumPy forward pass over the current `encoder.bin` and `vocab.json` reproduced the browser result and logits, but PyTorch is unavailable in the configured environments and no manifest/checksum binds the committed `best.pt` and browser assets to the notebook run. This does not establish whether the difference is a checkpoint change or a PyTorch-to-JavaScript mapping defect; that comparison remains unverified.
 
 ## 15. Technical limitations and unresolved evidence
 

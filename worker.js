@@ -1,18 +1,14 @@
-import { predictor } from "./model.js";
-let infer;
+import { createModelLoader } from "./model-loader.js";
+
+const loadModel = createModelLoader();
+
 onmessage = async ({ data }) => {
   try {
-    if (!infer) {
-      const [m, v] = await Promise.all([
-        fetch("/encoder.bin"),
-        fetch("/vocab.json"),
-      ]);
-      if (!m.ok || !v.ok)
-        throw Error("Model download failed. Check your connection and retry.");
-      infer = predictor(await m.arrayBuffer(), await v.json());
-    }
+    const infer = await loadModel();
     postMessage(infer(...data));
   } catch (e) {
-    postMessage({ error: e.message });
+    postMessage({
+      error: e instanceof Error ? e.message : "Model inference failed.",
+    });
   }
 };

@@ -1,6 +1,57 @@
 // Row-major weights exported from RJDB inference.npz. Gate order: i, f, g, o.
+const EMBEDDING_ROWS = 30000;
+const MAX_SEQUENCE_LENGTH = 220;
+const EXPECTED_WEIGHT_COUNT =
+  EMBEDDING_ROWS * 128 +
+  2 * (128 * 256 + 64 * 256 + 256) +
+  512 * 128 +
+  128 +
+  128 * 64 +
+  64 +
+  64 * 2 +
+  2;
+
+function escapeCharacterClass(value) {
+  return value.replace(/[\\\]\-^]/g, "\\$&");
+}
+
+export function tokenizeText(text, words, filters) {
+  if (typeof text !== "string") throw Error("Model inputs must be text.");
+  if (!words || typeof words !== "object" || Array.isArray(words))
+    throw Error("Invalid model vocabulary.");
+  if (typeof filters !== "string" || words["<OOV>"] !== 1)
+    throw Error("Invalid model vocabulary.");
+
+  const filterPattern = filters
+    ? new RegExp(`[${escapeCharacterClass(filters)}]`, "g")
+    : null;
+  const normalized = text
+    .toLowerCase()
+    .replace(/#+/g, " ")
+    .replace(/[\*_`>]/g, " ")
+    .replace(/[^a-z0-9.,/+#\-\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  const filtered = filterPattern
+    ? normalized.replace(filterPattern, " ")
+    : normalized;
+  const tokens = filtered.split(/\s+/).filter(Boolean);
+  if (!tokens.length) throw Error("Enter English text in both fields.");
+  const selected = tokens.slice(0, MAX_SEQUENCE_LENGTH);
+  return {
+    tokens: selected,
+    ids: selected.map((token) =>
+      Object.hasOwn(words, token) ? words[token] : 1,
+    ),
+    tokenCount: tokens.length,
+    truncated: tokens.length > MAX_SEQUENCE_LENGTH,
+  };
+}
+
 export function predictor(buf, [words, filters]) {
   const data = new Float32Array(buf);
+  if (data.length !== EXPECTED_WEIGHT_COUNT)
+    throw Error("Invalid model dimensions.");
   let pos = 0;
   function take(n) {
     pos += n;
@@ -13,23 +64,28 @@ export function predictor(buf, [words, filters]) {
     [128, 64],
     [64, 2],
   ].map(([n, k]) => [take(n * k), take(k)]);
-  if (pos !== data.length) throw Error("Incomplete model");
+  if (pos !== EXPECTED_WEIGHT_COUNT) throw Error("Invalid model dimensions.");
+  if (data.some((value) => !Number.isFinite(value)))
+    throw Error("Model contains invalid weights.");
+  if (
+    !words ||
+    typeof words !== "object" ||
+    Array.isArray(words) ||
+    typeof filters !== "string" ||
+    words["<OOV>"] !== 1 ||
+    Object.values(words).some(
+      (id) => !Number.isInteger(id) || id < 1 || id >= EMBEDDING_ROWS,
+    )
+  )
+    throw Error("Invalid model vocabulary.");
+
   const sigmoid = (x) => 1 / (1 + Math.exp(-x));
   function multiply(input, w, out) {
     for (let i = 0, t = 0; i < input.length; i++)
       for (let j = 0; j < out.length; j++, t++) out[j] += input[i] * w[t];
   }
   function encode(text) {
-    const tokens = text
-      .toLowerCase()
-      .replace(/#/g, " ")
-      .replace(/[^a-z0-9.,/+\s-]/g, " ")
-      .split(/[\s.,/+-]+/)
-      .filter(Boolean);
-    if (!tokens.length) throw Error("Enter English text in both fields.");
-    let ids = tokens
-      .slice(0, 220)
-      .map((t) => (Object.hasOwn(words, t) ? words[t] : 1));
+    const { ids, tokenCount } = tokenizeText(text, words, filters);
     let out = new Float32Array(128);
     if (ids.length === 220) out.fill(-Infinity);
     dirs.forEach(([a, b, bias], d) => {
@@ -49,7 +105,7 @@ export function predictor(buf, [words, filters]) {
         }
       }
     });
-    return [out, tokens.length];
+    return [out, tokenCount];
   }
   return (cv, jd) => {
     let [u, r] = encode(cv),

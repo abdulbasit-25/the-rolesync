@@ -366,6 +366,7 @@ export function App({
             result: data,
             model_metadata: {
               model: "Siamese BiLSTM",
+              model_version: item.modelVersion,
               truncated: item.truncated,
             },
           })
