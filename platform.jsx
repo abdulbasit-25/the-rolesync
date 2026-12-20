@@ -8,7 +8,9 @@ import {
 } from "lucide-react";
 import { api } from "./api";
 import { buildJobPayload, resetJobForm } from "./platform-form";
+import { analysisScoreLabel } from "./analysis-score";
 import { extractResumeFile } from "./resume";
+import { saveResumeWithConsent } from "./resume-storage";
 import { CareerIntelligence } from "./intelligence";
 // import "./platform.css"; // replaced by the internal styles below
 
@@ -1246,6 +1248,7 @@ export function CareerProfileWorkspace({ onProfileChange }) {
       );
       const detectedName = detectResumeName(text);
       let targetProfileId = selectedId;
+      let createProfileName = "";
       let activate = true;
 
       if (
@@ -1257,13 +1260,7 @@ export function CareerProfileWorkspace({ onProfileChange }) {
           `This resume appears to belong to ${detectedName}, different from ${selectedProfile.name}. Create another career profile?`,
         );
         if (!createNew) return;
-        const createdProfile = await api.createCareerProfile({
-          name: detectedName,
-        });
-        setProfiles((current) => [createdProfile, ...current]);
-        setForm(profileToForm(createdProfile));
-        targetProfileId = createdProfile.id;
-        await loadProfileData(targetProfileId);
+        createProfileName = detectedName;
       } else if (detectedName && selectedProfile) {
         const replace = window.confirm(
           `A resume for ${detectedName} was detected. Update the active resume?`,
@@ -1277,19 +1274,39 @@ export function CareerProfileWorkspace({ onProfileChange }) {
         }
       } else if (
         !window.confirm(
-          "The resume name could not be detected. Save this resume to the selected career profile?",
+          "The resume name could not be detected. Add it to the selected career profile?",
         )
       ) {
         return;
       }
 
-      const created = await api.createResumeVersion(targetProfileId, {
-        file_name: file.name,
-        extracted_text: text,
-        source: "upload",
-        activate,
-      });
-      await loadProfileData(targetProfileId);
+      const saved = await saveResumeWithConsent(
+        (disclosure) => window.confirm(disclosure),
+        async () => {
+          if (createProfileName) {
+            const createdProfile = await api.createCareerProfile({
+              name: createProfileName,
+            });
+            setProfiles((current) => [createdProfile, ...current]);
+            setForm(profileToForm(createdProfile));
+            targetProfileId = createdProfile.id;
+            await loadProfileData(targetProfileId);
+          }
+          await api.createResumeVersion(targetProfileId, {
+            file_name: file.name,
+            extracted_text: text,
+            source: "upload",
+            activate,
+          });
+          await loadProfileData(targetProfileId);
+        },
+      );
+      if (!saved) {
+        setMessage(
+          "Resume was not sent or saved. You can still analyze it in the local Analyzer.",
+        );
+        return;
+      }
       setMessage("Resume version saved.");
     } catch (caught) {
       setError(caught.message || "Could not save this resume.");
@@ -1330,7 +1347,9 @@ export function CareerProfileWorkspace({ onProfileChange }) {
           api.createAnalysis(selectedId, {
             job_title: item.title || "Imported report",
             job_description: item.title || "Imported report",
-            compatibility_score: Number(item.confidence) || 0,
+            model_confidence: Number.isFinite(item.confidence)
+              ? item.confidence
+              : null,
             detected_skills: [...(item.matched || []), ...(item.missing || [])],
             matched_skills: item.matched || [],
             missing_skills: item.missing || [],
@@ -1483,6 +1502,12 @@ export function CareerProfileWorkspace({ onProfileChange }) {
                 disabled={busy}
               />
             </label>
+            <p>
+              Text is extracted in this browser. Saving a version sends the
+              extracted text and file name to the RoleSync server and stores
+              them in this profile's resume history. The original file is not
+              sent by this save action.
+            </p>
           </div>
           <button
             className="secondary"
@@ -1535,7 +1560,7 @@ export function CareerProfileWorkspace({ onProfileChange }) {
                     <b>{analysis.jobTitle}</b>
                     <span>
                       {analysis.companyName || "No company"} ·{" "}
-                      {analysis.compatibilityScore}% ·{" "}
+                      {analysisScoreLabel(analysis)} ·{" "}
                       {new Date(analysis.createdAt).toLocaleDateString()}
                     </span>
                   </div>

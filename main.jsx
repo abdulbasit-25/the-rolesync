@@ -37,6 +37,7 @@ import { CareerIntelligence } from "./intelligence";
 import { AuthenticatedShell } from "./authenticated-shell";
 import { PublicSite } from "./public-site";
 import { createAuthLifecycle } from "./auth-lifecycle";
+import { calculateCompatibilityScore } from "./analysis-score";
 import {
   dashboardForRole,
   isKnownRoute,
@@ -328,14 +329,23 @@ export function App({
         err(data.error);
         return;
       }
+      const title = jd.trim().split("\n")[0].slice(0, 150);
+      let compatibilityScore;
+      try {
+        compatibilityScore = calculateCompatibilityScore(cv, title, jd.trim());
+      } catch (caught) {
+        err(caught.message || "Could not calculate compatibility score.");
+        return;
+      }
       const a = skills(cv),
         b = skills(jd);
       const item = {
         ...data,
         id: Date.now(),
+        compatibilityScore,
         matched: b.filter((t) => a.includes(t)),
         missing: b.filter((t) => !a.includes(t)),
-        title: jd.trim().split("\n")[0].slice(0, 150),
+        title,
       };
       report(item);
       store([
@@ -348,7 +358,8 @@ export function App({
           .createAnalysis(activeProfileId, {
             job_title: item.title,
             job_description: jd.trim(),
-            compatibility_score: item.confidence,
+            compatibility_score: item.compatibilityScore,
+            model_confidence: item.confidence,
             detected_skills: a,
             matched_skills: item.matched,
             missing_skills: item.missing,
@@ -373,8 +384,11 @@ export function App({
     const text =
       result.title +
       "\n" +
+      "Compatibility score: " +
+      result.compatibilityScore +
+      "%\n" +
       (result.strong ? "Strong" : "Weak") +
-      " match (" +
+      " model signal (" +
       result.confidence +
       "% model confidence)\nMatched: " +
       (result.matched.join(", ") || "none") +
@@ -755,16 +769,19 @@ export function App({
               <div className="rating">
                 <div
                   className="circle"
-                  style={{ "--v": result.confidence + "%" }}
+                  style={{ "--v": result.compatibilityScore + "%" }}
                 >
-                  <b>{result.confidence}%</b>
+                  <b>{result.compatibilityScore}%</b>
                 </div>
                 <div>
-                  <small>MODEL CONFIDENCE</small>
-                  <h2>{result.strong ? "Strong" : "Weak"} match</h2>
+                  <small>COMPATIBILITY SCORE</small>
+                  <h2>{result.strong ? "Strong" : "Weak"} model signal</h2>
                   <p>
-                    Confidence reflects the model’s prediction, not your chance
-                    of getting hired.
+                    The weighted score combines skill overlap, experience,
+                    text overlap, education, and skills demonstrated in
+                    projects and experience. Model confidence:{" "}
+                    {result.confidence}% for its strong/weak prediction; it is
+                    not an employment probability.
                   </p>
                 </div>
               </div>

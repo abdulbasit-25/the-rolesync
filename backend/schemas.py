@@ -181,7 +181,8 @@ class AnalysisCreate(BaseModel):
     job_title: str = Field(min_length=1, max_length=160)
     company_name: str | None = Field(default=None, max_length=160)
     job_description: str = Field(min_length=1, max_length=20000)
-    compatibility_score: float = Field(ge=0, le=100)
+    compatibility_score: float | None = Field(default=None, ge=0, le=100)
+    model_confidence: float | None = Field(default=None, ge=0, le=100)
     detected_skills: list[str] = []
     matched_skills: list[str] = []
     missing_skills: list[str] = []

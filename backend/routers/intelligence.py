@@ -358,7 +358,7 @@ async def create_interview(
     now = datetime.now(timezone.utc)
     record = {
         "_id": uuid4().hex,
-        "userId": user["__id"],
+        "userId": user["_id"],
         "profileId": profile_id,
         "resumeVersionId": resume["_id"] if resume else None,
         "jobTitle": payload.job_title,

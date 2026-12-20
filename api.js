@@ -239,7 +239,12 @@ export const api = {
   recruiterNotifications: () => apiRequest("/api/recruiter/notifications"),
   recruiterMarkNotificationsRead: () =>
     apiRequest("/api/recruiter/notifications/read", { method: "POST" }),
-  candidateOverview: () => apiRequest("/api/candidate/overview"),
+  candidateOverview: (profileId) =>
+    apiRequest(
+      profileId
+        ? `/api/candidate/overview?profile_id=${encodeURIComponent(profileId)}`
+        : "/api/candidate/overview",
+    ),
   candidateNotifications: () => apiRequest("/api/candidate/notifications"),
   candidateMarkNotificationsRead: () =>
     apiRequest("/api/candidate/notifications/read", { method: "POST" }),

@@ -1,6 +1,10 @@
 from datetime import datetime, timezone
 
-from backend.schemas import AnalysisCreate, CareerProfileUpdate, ResumeVersionCreate
+from backend.schemas import (
+    AnalysisCreate,
+    CareerProfileUpdate,
+    ResumeVersionCreate,
+)
 
 
 def test_profile_update_only_contains_supplied_fields():
@@ -26,3 +30,15 @@ def test_analysis_accepts_historical_created_at():
         created_at=created_at,
     )
     assert payload.created_at == created_at
+
+
+def test_model_confidence_is_not_a_compatibility_score():
+    payload = AnalysisCreate(
+        job_title="Python Developer",
+        job_description="Build Python APIs.",
+        model_confidence=82,
+        result={"strong": True, "confidence": 82},
+    )
+
+    assert payload.model_confidence == 82
+    assert payload.compatibility_score is None

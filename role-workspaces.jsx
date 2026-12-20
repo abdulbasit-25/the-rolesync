@@ -1270,15 +1270,25 @@ export function RecruiterWorkspace({ user, page, onNavigate, onLogout }) {
   );
 }
 
-function CandidateDashboard({ onNavigate }) {
+function CandidateDashboard({ onNavigate, profileId }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   useEffect(() => {
+    let active = true;
+    setData(null);
+    setError("");
     api
-      .candidateOverview()
-      .then(setData)
-      .catch((caught) => setError(caught.message));
-  }, []);
+      .candidateOverview(profileId)
+      .then((result) => {
+        if (active) setData(result);
+      })
+      .catch((caught) => {
+        if (active) setError(caught.message);
+      });
+    return () => {
+      active = false;
+    };
+  }, [profileId]);
   if (error) return <ErrorState error={error} />;
   if (!data) return <Loading />;
   return (
@@ -1303,12 +1313,23 @@ function CandidateDashboard({ onNavigate }) {
       <section className="role-grid">
         <div className="role-panel">
           <h3>Recent applications</h3>
-          {(data.recentApplications || []).map((item) => (
-            <div className="role-list-row" key={item.id}>
-              <b>{item.jobId}</b>
-              <span>{formatLabel(item.status)}</span>
-            </div>
-          ))}
+          {(data.recentApplications || []).map((item) => {
+            const appliedAt = item.appliedAt
+              ? new Date(item.appliedAt).toLocaleDateString()
+              : "";
+            return (
+              <div className="role-list-row" key={item.id}>
+                <div>
+                  <b>{item.job?.title || "Job details unavailable"}</b>
+                  <span>{item.job?.company || "Company not provided"}</span>
+                </div>
+                <span>
+                  {formatLabel(item.status)}
+                  {appliedAt ? ` · ${appliedAt}` : ""}
+                </span>
+              </div>
+            );
+          })}
         </div>
         <div className="role-panel">
           <h3>Quick actions</h3>
@@ -1580,7 +1601,9 @@ export function CandidateWorkspace({
   }, []);
   let content;
   if (page === "dashboard")
-    content = <CandidateDashboard onNavigate={onNavigate} />;
+    content = (
+      <CandidateDashboard onNavigate={onNavigate} profileId={profileId} />
+    );
   else if (page === "profile" || page === "resumes")
     content = <CareerProfileWorkspace onProfileChange={setProfileId} />;
   else if (page === "jobs")
@@ -1628,7 +1651,10 @@ export function CandidateWorkspace({
   else if (page === "notifications") content = <CandidateNotifications />;
   else if (page === "settings")
     content = <AccountSettings user={user} onLogout={onLogout} />;
-  else content = <CandidateDashboard onNavigate={onNavigate} />;
+  else
+    content = (
+      <CandidateDashboard onNavigate={onNavigate} profileId={profileId} />
+    );
   return (
     <WorkspaceLayout
       user={user}

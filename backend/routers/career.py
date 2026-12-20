@@ -24,6 +24,43 @@ def public(document):
     return document
 
 
+def analysis_score_type(compatibility_score, model_confidence):
+    if compatibility_score is not None and model_confidence is not None:
+        return "both"
+    if model_confidence is not None:
+        return "model_confidence"
+    if compatibility_score is not None:
+        return "compatibility"
+    return "unscored"
+
+
+def public_analysis(document):
+    if not document.get("scoreType"):
+        compatibility_score = document.get("compatibilityScore")
+        model_confidence = document.get("modelConfidence")
+        result = document.get("result")
+        if model_confidence is not None:
+            document["scoreType"] = analysis_score_type(
+                compatibility_score, model_confidence
+            )
+        elif (
+            isinstance(result, dict)
+            and isinstance(result.get("strong"), bool)
+            and isinstance(result.get("confidence"), (int, float))
+            and not isinstance(result.get("confidence"), bool)
+        ):
+            document["modelConfidence"] = result["confidence"]
+            document["compatibilityScore"] = None
+            document["scoreType"] = "model_confidence"
+        elif compatibility_score is not None:
+            document["historicalScore"] = compatibility_score
+            document["compatibilityScore"] = None
+            document["scoreType"] = "legacy_unknown"
+        else:
+            document["scoreType"] = "unscored"
+    return public(document)
+
+
 async def owned_profile(profile_id: str, user):
     profile = await db().career_profiles.find_one(
         {"_id": profile_id, "userId": user["_id"]}
@@ -237,6 +274,10 @@ async def create_analysis(
         "companyName": payload.company_name,
         "jobDescription": payload.job_description,
         "compatibilityScore": payload.compatibility_score,
+        "modelConfidence": payload.model_confidence,
+        "scoreType": analysis_score_type(
+            payload.compatibility_score, payload.model_confidence
+        ),
         "detectedSkills": payload.detected_skills,
         "matchedSkills": payload.matched_skills,
         "missingSkills": payload.missing_skills,
@@ -245,7 +286,7 @@ async def create_analysis(
         "createdAt": now,
     }
     await db().analysis_results.insert_one(record)
-    return public(record)
+    return public_analysis(record)
 
 
 @router.get("/{profile_id}/analyses")
@@ -258,7 +299,7 @@ async def list_analyses(
     cursor = db().analysis_results.find(
         {"profileId": profile_id, "userId": user["_id"]}
     ).sort("createdAt", -1).limit(limit)
-    return {"analyses": [public(item) async for item in cursor]}
+    return {"analyses": [public_analysis(item) async for item in cursor]}
 
 
 @router.delete("/{profile_id}/analyses/{analysis_id}")

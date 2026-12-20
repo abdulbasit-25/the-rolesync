@@ -113,7 +113,7 @@ const STEPS = [
 const FAQ = [
   [
     "Is my résumé uploaded to a server?",
-    "No. Text extraction and the compatibility model run in a local browser worker, so your résumé content stays on your device.",
+    "Text extraction and model inference run in your browser, and the original PDF or TXT file is not uploaded. If you choose to save a résumé version to a career profile, its extracted text and file name are sent to the RoleSync server and stored in your account's resume history. Saving is optional; you can still use the local analyzer without saving.",
   ],
   [
     "Which résumé formats are supported?",

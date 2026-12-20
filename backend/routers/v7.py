@@ -372,20 +372,67 @@ async def recruiter_notifications_read(user=Depends(require_role("recruiter"))):
 
 
 @router.get("/api/candidate/overview")
-async def candidate_overview(user=Depends(require_role("job_seeker"))):
+async def candidate_overview(
+    profile_id: str | None = None,
+    user=Depends(require_role("job_seeker")),
+):
     d = db()
-    profile = await d.job_seeker_profiles.find_one({"userId": user["_id"]})
+    if profile_id:
+        profile = await d.career_profiles.find_one(
+            {
+                "_id": profile_id,
+                "userId": user["_id"],
+                "status": "active",
+            }
+        )
+        if not profile:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "Career profile not found")
+    else:
+        profile = await d.career_profiles.find_one(
+            {"userId": user["_id"], "status": "active"},
+            sort=[("createdAt", -1)],
+        )
     resumes = await d.resume_versions.count_documents({"userId": user["_id"]})
     analyses = await d.analysis_results.count_documents({"userId": user["_id"]})
     saved = await d.saved_jobs.count_documents({"userId": user["_id"]})
-    applications = [item async for item in d.applications.find({"userId": user["_id"]})]
+    applications = [
+        item
+        async for item in d.applications.find(
+            {"userId": user["_id"]}
+        ).sort("appliedAt", -1)
+    ]
     roadmaps = [item async for item in d.career_roadmaps.find({"userId": user["_id"]})]
     application_statuses = {}
     for item in applications:
         key = item.get("status", "applied")
         application_statuses[key] = application_statuses.get(key, 0) + 1
-    profile_fields = ("phone", "location", "headline", "bio", "skills", "education", "experience")
+    profile_fields = (
+        "name",
+        "headline",
+        "location",
+        "email",
+        "skills",
+        "education",
+        "experience",
+        "projects",
+        "certifications",
+        "careerPreferences",
+    )
     completed = sum(1 for key in profile_fields if profile and profile.get(key))
+    recent_applications = applications[:5]
+    for application in recent_applications:
+        snapshot = application.get("jobSnapshot") or {}
+        job_id = application.get("jobId") or snapshot.get("id")
+        job = None
+        if job_id and application.get("applicationSource") != "external":
+            job = await d.jobs.find_one({"_id": str(job_id)})
+        details = {**snapshot, **(job or {})}
+        application["job"] = {
+            "id": str((job or {}).get("_id") or job_id) if job_id else None,
+            "title": details.get("title") or details.get("jobTitle") or "",
+            "company": details.get("company") or details.get("companyName") or "",
+            "location": details.get("location") or "",
+        }
     return {
         "profileCompletion": round(completed / len(profile_fields) * 100),
         "resumeCount": resumes,
@@ -400,7 +447,7 @@ async def candidate_overview(user=Depends(require_role("job_seeker"))):
                 for item in roadmaps
             ) / max(1, len(roadmaps)) * 100
         ),
-        "recentApplications": [public(item) for item in applications[:5]],
+        "recentApplications": [public(item) for item in recent_applications],
     }
 
 

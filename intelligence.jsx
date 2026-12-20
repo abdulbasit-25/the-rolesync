@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "./api";
+import { analysisScoreLabel } from "./analysis-score";
 
 const TABS = [
   "Gap Analysis",
@@ -131,9 +132,15 @@ export function DashboardOverview({ profileId, onNavigate }) {
         {sectionErrors.resume && <p className="platform-error" role="alert">{sectionErrors.resume}</p>}
       </section>
       <section className="platform-panel">
-        <h2>Latest compatibility analysis</h2>
+        <h2>Latest analysis</h2>
         {latestAnalysis ? (
-          <div><b>{latestAnalysis.jobTitle}</b><p>{latestAnalysis.compatibilityScore}% compatibility · {new Date(latestAnalysis.createdAt).toLocaleDateString()}</p></div>
+          <div>
+            <b>{latestAnalysis.jobTitle}</b>
+            <p>
+              {analysisScoreLabel(latestAnalysis)} ·{" "}
+              {new Date(latestAnalysis.createdAt).toLocaleDateString()}
+            </p>
+          </div>
         ) : (
           <div><p>No analysis saved yet.</p><button className="primary" onClick={() => onNavigate("analyzer")}>Analyze a job</button></div>
         )}
