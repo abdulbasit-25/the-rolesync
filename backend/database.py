@@ -26,6 +26,7 @@ REQUIRED_COLLECTIONS = (
     "resume_comparisons",
     "job_description_analyses",
     "interview_sessions",
+    "recruiter_interviews",
     "platform_settings",
 )
 
@@ -132,6 +133,9 @@ async def connect():
     )
     await db.applications.create_index([("recruiterId", 1), ("status", 1)])
     await db.applications.create_index([("status", 1), ("appliedAt", -1)])
+    await db.recruiter_interviews.create_index(
+        [("recruiterId", 1), ("scheduledAt", 1)]
+    )
     await db.admin_logs.create_index([("createdAt", -1)])
 
 

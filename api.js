@@ -193,6 +193,11 @@ export const api = {
       method: "PUT",
       body: JSON.stringify(data),
     }),
+  updateJobStatus: (jobId, status) =>
+    apiRequest(`/api/jobs/${encodeURIComponent(jobId)}/status`, {
+      method: "PATCH",
+      body: JSON.stringify({ status }),
+    }),
   closeJob: (jobId) =>
     apiRequest(`/api/jobs/${encodeURIComponent(jobId)}/status`, {
       method: "PATCH",
@@ -204,7 +209,38 @@ export const api = {
     }),
   recruiterProfile: () => apiRequest("/api/recruiters/me"),
   recruiterJobs: () => apiRequest("/api/recruiters/me/jobs"),
-  recruiterApplicants: () => apiRequest("/api/recruiters/me/applications"),
+  recruiterApplicants: () => apiRequest("/api/recruiter/applicants"),
+  recruiterOverview: () => apiRequest("/api/recruiter/overview"),
+  recruiterUpdateApplication: (applicationId, status, notes = "") =>
+    apiRequest(`/api/recruiter/applications/${encodeURIComponent(applicationId)}`, {
+      method: "PUT",
+      body: JSON.stringify({ status, notes }),
+    }),
+  recruiterInterviews: () => apiRequest("/api/recruiter/interviews"),
+  createRecruiterInterview: (data) =>
+    apiRequest("/api/recruiter/interviews", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  updateRecruiterInterview: (interviewId, data) =>
+    apiRequest(`/api/recruiter/interviews/${encodeURIComponent(interviewId)}`, {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    }),
+  recruiterCompany: () => apiRequest("/api/recruiter/company"),
+  updateRecruiterCompany: (data) =>
+    apiRequest("/api/recruiter/company", {
+      method: "PUT",
+      body: JSON.stringify(data),
+    }),
+  recruiterAnalytics: () => apiRequest("/api/recruiter/analytics"),
+  recruiterNotifications: () => apiRequest("/api/recruiter/notifications"),
+  recruiterMarkNotificationsRead: () =>
+    apiRequest("/api/recruiter/notifications/read", { method: "POST" }),
+  candidateOverview: () => apiRequest("/api/candidate/overview"),
+  candidateNotifications: () => apiRequest("/api/candidate/notifications"),
+  candidateMarkNotificationsRead: () =>
+    apiRequest("/api/candidate/notifications/read", { method: "POST" }),
   recruiterPublishedJobs: () =>
     apiRequest("/api/jobs?source=recruiter&limit=100"),
   discoverJobs: (keywords = "", location = "") =>

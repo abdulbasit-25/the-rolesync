@@ -22,6 +22,22 @@ def test_recruiter_job_omits_external_id():
     assert job["status"] == "published"
 
 
+def test_recruiter_job_can_be_saved_as_draft():
+    payload = JobCreate(
+        title="Python Developer",
+        description="Build Python services.",
+        location="Remote",
+        status="draft",
+    )
+    job = build_recruiter_job(
+        payload,
+        {"_id": "recruiter-1"},
+        {"companyName": "Example Co"},
+        datetime.now(timezone.utc),
+    )
+    assert job["status"] == "draft"
+
+
 def test_external_job_normalization_uses_stable_id():
     job = normalize_external_job({
         "id": "job-123",

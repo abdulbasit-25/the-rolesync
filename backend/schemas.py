@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Literal
 
 from pydantic import BaseModel, EmailStr, Field, HttpUrl, validator
@@ -71,6 +71,7 @@ class JobCreate(BaseModel):
     application_instructions: str | None = None
     application_deadline: datetime | None = None
     remote_mode: Literal["on_site", "hybrid", "remote"] = "on_site"
+    status: Literal["draft", "published", "closed"] = "published"
 
 
 class JobUpdate(JobCreate):
@@ -78,15 +79,72 @@ class JobUpdate(JobCreate):
 
 
 class JobStatusUpdate(BaseModel):
-    status: Literal["published", "paused", "closed"]
+    status: Literal["draft", "published", "paused", "closed"]
 
 
 class ApplicationUpdate(BaseModel):
+    status: Literal["withdrawn"]
+    notes: str | None = Field(default=None, max_length=5000)
+
+
+class RecruiterInterviewCreate(BaseModel):
+    application_id: str = Field(min_length=1)
+    scheduled_at: datetime
+    interview_type: Literal["phone", "video", "onsite", "assessment"] = "video"
+    meeting_location: str | None = Field(default=None, max_length=500)
+    meeting_link: HttpUrl | None = None
+    interviewer_name: str | None = Field(default=None, max_length=120)
+    interviewer_email: EmailStr | None = None
+    notes: str | None = Field(default=None, max_length=5000)
+
+    @validator("scheduled_at")
+    def scheduled_at_must_be_future(cls, value):
+        candidate = value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value
+        if candidate <= datetime.now(timezone.utc):
+            raise ValueError("Interview date and time must be in the future")
+        return value
+
+
+class RecruiterApplicationUpdate(BaseModel):
     status: Literal[
-        "saved", "planning", "applied", "under_review", "shortlisted",
-        "interview", "rejected", "accepted", "withdrawn", "offer",
+        "applied", "under_review", "shortlisted", "interview",
+        "offered", "offer", "hired", "accepted", "rejected", "withdrawn",
     ]
     notes: str | None = Field(default=None, max_length=5000)
+
+
+class RecruiterInterviewUpdate(BaseModel):
+    scheduled_at: datetime | None = None
+    interview_type: Literal["phone", "video", "onsite", "assessment"] | None = None
+    meeting_location: str | None = Field(default=None, max_length=500)
+    meeting_link: HttpUrl | None = None
+    interviewer_name: str | None = Field(default=None, max_length=120)
+    interviewer_email: EmailStr | None = None
+    notes: str | None = Field(default=None, max_length=5000)
+    status: Literal["scheduled", "completed", "cancelled", "rescheduled"] | None = None
+
+    @validator("scheduled_at")
+    def scheduled_at_must_be_future(cls, value):
+        if value is None:
+            return value
+        candidate = value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value
+        if candidate <= datetime.now(timezone.utc):
+            raise ValueError("Interview date and time must be in the future")
+        return value
+
+
+class RecruiterCompanyUpdate(BaseModel):
+    companyName: str | None = Field(default=None, max_length=120)
+    companyDescription: str | None = Field(default=None, max_length=5000)
+    companyWebsite: HttpUrl | None = None
+    industry: str | None = Field(default=None, max_length=120)
+    location: str | None = Field(default=None, max_length=160)
+    companySize: str | None = Field(default=None, max_length=80)
+    contactEmail: EmailStr | None = None
+    contactPhone: str | None = Field(default=None, max_length=40)
+
+    class Config:
+        extra = "forbid"
 
 
 class CareerProfileCreate(BaseModel):

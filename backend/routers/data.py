@@ -126,6 +126,11 @@ async def update_application(application_id: str, payload: ApplicationUpdate,
     )
     if not application:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Application not found")
+    if application.get("status") in ("hired", "accepted", "rejected", "withdrawn"):
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            "This application cannot be withdrawn",
+        )
     history = application.get("statusHistory", [])
     history.append({
         "status": payload.status,

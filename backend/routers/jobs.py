@@ -56,7 +56,7 @@ def build_recruiter_job(payload, user, profile, now):
         "applicationInstructions": payload.application_instructions,
         "applicationDeadline": payload.application_deadline,
         "remoteMode": payload.remote_mode,
-        "status": "published",
+        "status": payload.status,
         "createdAt": now,
         "updatedAt": now,
     }

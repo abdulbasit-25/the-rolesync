@@ -9,6 +9,34 @@ export const JOB_SEEKER_FEATURE_ROUTES = new Set([
   "/interviews",
 ]);
 
+export const CANDIDATE_V7_ROUTES = new Set([
+  "/candidate/dashboard",
+  "/candidate/profile",
+  "/candidate/resumes",
+  "/candidate/jobs",
+  "/candidate/job-analysis",
+  "/candidate/saved-jobs",
+  "/candidate/applications",
+  "/candidate/career-gap",
+  "/candidate/roadmap",
+  "/candidate/resume-evolution",
+  "/candidate/interview-prep",
+  "/candidate/notifications",
+  "/candidate/settings",
+]);
+
+export const RECRUITER_V7_ROUTES = new Set([
+  "/recruiter/dashboard",
+  "/recruiter/jobs",
+  "/recruiter/jobs/new",
+  "/recruiter/applicants",
+  "/recruiter/interviews",
+  "/recruiter/company",
+  "/recruiter/analytics",
+  "/recruiter/notifications",
+  "/recruiter/settings",
+]);
+
 export const ROLE_ROUTES = new Set([
   "/recruiter",
   "/admin",
@@ -22,9 +50,15 @@ export const ROLE_ROUTES = new Set([
 ]);
 
 export function roleMismatch(path, role) {
+  if (path === "/dashboard" && role !== "admin") return true;
   if (JOB_SEEKER_FEATURE_ROUTES.has(path) && role !== "job_seeker") {
     return true;
   }
+  if (CANDIDATE_V7_ROUTES.has(path) && role !== "job_seeker") return true;
+  if (RECRUITER_V7_ROUTES.has(path) && role !== "recruiter") return true;
+  if (/^\/recruiter\/jobs\/[^/]+\/edit$/.test(path) && role !== "recruiter") return true;
+  if (/^\/recruiter\/jobs\/[^/]+\/applicants$/.test(path) && role !== "recruiter") return true;
+  if (/^\/candidate\/jobs\/[^/]+$/.test(path) && role !== "job_seeker") return true;
   if (path === "/recruiter" && role !== "recruiter") return true;
   if (path === "/admin" && role !== "admin") return true;
   if (path.startsWith("/admin/") && role !== "admin") return true;
@@ -50,6 +84,53 @@ export function routeForPath(path) {
     "/admin/analytics": "analytics",
     "/admin/audit-logs": "audit",
     "/admin/settings": "settings",
+    "/candidate/dashboard": "candidate-dashboard",
+    "/candidate/profile": "candidate-profile",
+    "/candidate/resumes": "candidate-resumes",
+    "/candidate/jobs": "candidate-jobs",
+    "/candidate/job-analysis": "candidate-job-analysis",
+    "/candidate/saved-jobs": "candidate-saved-jobs",
+    "/candidate/applications": "candidate-applications",
+    "/candidate/career-gap": "candidate-career-gap",
+    "/candidate/roadmap": "candidate-roadmap",
+    "/candidate/resume-evolution": "candidate-resume-evolution",
+    "/candidate/interview-prep": "candidate-interview-prep",
+    "/candidate/notifications": "candidate-notifications",
+    "/candidate/settings": "candidate-settings",
+    "/recruiter/dashboard": "recruiter-dashboard",
+    "/recruiter/jobs": "recruiter-jobs",
+    "/recruiter/jobs/new": "recruiter-jobs-new",
+    "/recruiter/applicants": "recruiter-applicants",
+    "/recruiter/interviews": "recruiter-interviews",
+    "/recruiter/company": "recruiter-company",
+    "/recruiter/analytics": "recruiter-analytics",
+    "/recruiter/notifications": "recruiter-notifications",
+    "/recruiter/settings": "recruiter-settings",
   };
+  if (/^\/recruiter\/jobs\/[^/]+\/edit$/.test(path)) return "recruiter-jobs-edit";
+  if (/^\/recruiter\/jobs\/[^/]+\/applicants$/.test(path)) return "recruiter-applicants";
+  if (/^\/candidate\/jobs\/[^/]+$/.test(path)) return "candidate-jobs";
   return routes[path] || "dashboard";
+}
+
+export function isKnownRoute(path) {
+  return (
+    JOB_SEEKER_FEATURE_ROUTES.has(path) ||
+    CANDIDATE_V7_ROUTES.has(path) ||
+    RECRUITER_V7_ROUTES.has(path) ||
+    ROLE_ROUTES.has(path) ||
+    path === "/" ||
+    path === "/login" ||
+    path === "/register" ||
+    path === "/dashboard" ||
+    /^\/recruiter\/jobs\/[^/]+\/edit$/.test(path) ||
+    /^\/recruiter\/jobs\/[^/]+\/applicants$/.test(path) ||
+    /^\/candidate\/jobs\/[^/]+$/.test(path)
+  );
+}
+
+export function dashboardForRole(role) {
+  if (role === "admin") return "/dashboard";
+  if (role === "recruiter") return "/recruiter/dashboard";
+  return "/candidate/dashboard";
 }

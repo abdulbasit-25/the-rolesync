@@ -793,9 +793,10 @@ export function JobSeekerTools({ onProfileChange }) {
                   value={item.status}
                   onChange={(event) => updateApplicationStatus(item.id, event.target.value)}
                 >
-                  {["saved", "planning", "applied", "under_review", "shortlisted", "interview", "rejected", "accepted", "withdrawn", "offer"].map((status) => (
-                    <option key={status} value={status}>{status}</option>
-                  ))}
+                  <option value={item.status}>{item.status}</option>
+                  {item.status !== "withdrawn" && (
+                    <option value="withdrawn">Withdraw application</option>
+                  )}
                 </select>
               </div>
             ))}

@@ -23,6 +23,7 @@ import {
   CareerProfileWorkspace,
   JobSeekerTools,
 } from "./platform";
+import { CandidateWorkspace, RecruiterWorkspace } from "./role-workspaces";
 import "./navigation.css";
 
 const CANDIDATE_NAV = [
@@ -68,8 +69,35 @@ export function AuthenticatedShell({
       <AdminLayout
         user={user}
         page={page}
+        onNavigate={(route, path) =>
+          onNavigate(route.startsWith("recruiter-") ? route : `recruiter-${route}`, path)
+        }
+        onLogout={onLogout}
+      />
+    );
+  }
+
+  if (user.role === "recruiter" && page.startsWith("recruiter-")) {
+    return (
+      <RecruiterWorkspace
+        user={user}
+        page={page.replace("recruiter-", "")}
+        onNavigate={(route, path) =>
+          onNavigate(route.startsWith("candidate-") ? route : `candidate-${route}`, path)
+        }
+        onLogout={onLogout}
+      />
+    );
+  }
+
+  if (user.role === "job_seeker" && page.startsWith("candidate-")) {
+    return (
+      <CandidateWorkspace
+        user={user}
+        page={page.replace("candidate-", "")}
         onNavigate={(route, path) => onNavigate(route, path)}
         onLogout={onLogout}
+        AppComponent={AppComponent}
       />
     );
   }

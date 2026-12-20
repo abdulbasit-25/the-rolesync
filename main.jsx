@@ -42,7 +42,8 @@ import { AuthenticatedShell } from "./authenticated-shell";
 import { PublicSite } from "./public-site";
 import { createAuthLifecycle } from "./auth-lifecycle";
 import {
-  ROLE_ROUTES,
+  dashboardForRole,
+  isKnownRoute,
   roleMismatch,
   routeForPath,
 } from "./route-guard";
@@ -906,12 +907,6 @@ const JOB_SEEKER_ROUTES = new Set([
   "/applications",
   "/interviews",
 ]);
-const KNOWN_ROUTES = new Set([
-  "/dashboard",
-  ...JOB_SEEKER_ROUTES,
-  ...ROLE_ROUTES,
-]);
-
 function NotFound({ onNavigate }) {
   return (
     <div className="platform-page">
@@ -976,14 +971,15 @@ function AppRouter() {
 
   useEffect(() => {
     if (user && (path === "/login" || path === "/register")) {
-      window.history.replaceState({}, "", "/dashboard");
-      setPath("/dashboard");
+      const dashboard = dashboardForRole(user.role);
+      window.history.replaceState({}, "", dashboard);
+      setPath(dashboard);
       window.scrollTo(0, 0);
     }
   }, [user, path]);
 
   useEffect(() => {
-    if (authStatus === "unauthenticated" && KNOWN_ROUTES.has(path)) {
+    if (authStatus === "unauthenticated" && isKnownRoute(path)) {
       window.history.replaceState({}, "", "/login");
       setPath("/login");
       window.scrollTo(0, 0);
@@ -993,8 +989,9 @@ function AppRouter() {
   useEffect(() => {
     const mismatch = user && roleMismatch(path, user.role);
     if (mismatch) {
-      window.history.replaceState({}, "", "/dashboard");
-      setPath("/dashboard");
+      const dashboard = dashboardForRole(user.role);
+      window.history.replaceState({}, "", dashboard);
+      setPath(dashboard);
       window.scrollTo(0, 0);
     }
   }, [user, path]);
@@ -1039,7 +1036,7 @@ function AppRouter() {
           setUser(authenticatedUser);
           setAuthStatus("authenticated");
           setAuthError("");
-          navigate("/dashboard", true);
+          navigate(dashboardForRole(authenticatedUser.role), true);
         }}
         authError={authError}
         onRetrySession={checkSession}
@@ -1047,7 +1044,7 @@ function AppRouter() {
     );
   }
 
-  if (!KNOWN_ROUTES.has(path)) {
+  if (!isKnownRoute(path)) {
     return <NotFound onNavigate={navigate} />;
   }
 
@@ -1082,8 +1079,30 @@ function AppRouter() {
           interviews: "/interviews",
           recruiter: "/recruiter",
           admin: "/admin",
+          "recruiter-dashboard": "/recruiter/dashboard",
+          "recruiter-jobs": "/recruiter/jobs",
+          "recruiter-jobs-new": "/recruiter/jobs/new",
+          "recruiter-applicants": "/recruiter/applicants",
+          "recruiter-interviews": "/recruiter/interviews",
+          "recruiter-company": "/recruiter/company",
+          "recruiter-analytics": "/recruiter/analytics",
+          "recruiter-notifications": "/recruiter/notifications",
+          "recruiter-settings": "/recruiter/settings",
+          "candidate-dashboard": "/candidate/dashboard",
+          "candidate-profile": "/candidate/profile",
+          "candidate-resumes": "/candidate/resumes",
+          "candidate-jobs": "/candidate/jobs",
+          "candidate-job-analysis": "/candidate/job-analysis",
+          "candidate-saved-jobs": "/candidate/saved-jobs",
+          "candidate-applications": "/candidate/applications",
+          "candidate-career-gap": "/candidate/career-gap",
+          "candidate-roadmap": "/candidate/roadmap",
+          "candidate-resume-evolution": "/candidate/resume-evolution",
+          "candidate-interview-prep": "/candidate/interview-prep",
+          "candidate-notifications": "/candidate/notifications",
+          "candidate-settings": "/candidate/settings",
         };
-        navigate(routes[route] || "/dashboard");
+        navigate(routes[route] || dashboardForRole(user.role));
       }}
       onLogout={logout}
       AppComponent={App}

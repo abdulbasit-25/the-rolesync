@@ -45,6 +45,10 @@ async def recruiter_jobs(user=Depends(require_role("recruiter"))):
     public_jobs = []
     async for job in jobs:
         job["id"] = str(job.pop("_id"))
+        job["applicationCount"] = await db().applications.count_documents({
+            "recruiterId": user["_id"],
+            "jobId": job["id"],
+        })
         job.pop("recruiterId", None)
         public_jobs.append(job)
     return {"jobs": public_jobs}
